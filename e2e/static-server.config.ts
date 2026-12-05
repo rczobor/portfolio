@@ -16,7 +16,7 @@ export default defineConfig({
       // gets 404.html. By this point Vite has turned a page's address into its file's.
       configurePreviewServer: (server) => () => {
         server.middlewares.use((request, response, next) => {
-          const file = join(BUILT, decodeURIComponent(new URL(request.url ?? '', 'http://localhost').pathname))
+          const file = join(BUILT, new URL(request.url ?? '', 'http://localhost').pathname)
           if (existsSync(file) && statSync(file).isFile()) return next()
           response.statusCode = 404
           response.setHeader('Content-Type', 'text/html')

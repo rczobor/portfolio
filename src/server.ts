@@ -13,7 +13,7 @@ const NOT_FOUND_PAGE = '/404'
 export default createServerEntry({
   async fetch(request) {
     const response = await handler.fetch(request)
-    if (new URL(request.url).pathname !== NOT_FOUND_PAGE) return response
+    if (new URL(request.url).pathname !== NOT_FOUND_PAGE || response.status !== 404) return response
     return new Response(response.body, { headers: response.headers })
   },
 })

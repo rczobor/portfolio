@@ -51,8 +51,8 @@ Cloudflare builds and deploys on every push to `main`.
 - Build variable: `VITE_MAPBOX_TOKEN`, a public token restricted to the site's addresses
 
 `pnpm build` writes the pages to `dist/client`, which is the only folder deployed. An
-address with no page gets `404.html`, and `public/_headers` lets browsers keep the files
-under `/assets` for good, since their names change whenever their contents do.
+address with no page gets `404.html`, and the `_headers` file the build writes lets browsers
+keep the files under `/assets` for good, since their names change whenever their contents do.
 
 The site's address is `site.url` in `src/content/site.ts`. Change it there if the site
 moves, because link previews and search engines are given addresses in full.

@@ -260,20 +260,36 @@ test('the theme control steps through the themes and the choice survives a reloa
   expect(await ground(page)).toBe(GROUND.light)
 })
 
-test('an address with no page answers 404 and offers the way back', async ({ page }) => {
-  const errors: string[] = []
-  page.on('console', (message) => {
-    // The browser's own report of the 404 is expected.
-    if (message.type() === 'error' && message.location().url !== page.url()) errors.push(message.text())
-  })
-  page.on('pageerror', (error) => errors.push(error.message))
+// The second differs from a real page only by a capital letter, which is enough for the host.
+for (const path of ['/no/such/road', '/work/Tesco-routing-platform']) {
+  test(`${path}, which has no page, answers 404 and offers the way back`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('console', (message) => {
+      // The browser's own report of the 404 is expected.
+      if (message.type() === 'error' && message.location().url !== page.url()) errors.push(message.text())
+    })
+    page.on('pageerror', (error) => errors.push(error.message))
 
-  const response = await page.goto('/no/such/road', { waitUntil: 'networkidle' })
-  expect(response?.status()).toBe(404)
-  await expect(page.getByRole('heading', { level: 1, name: site.notFound.headline })).toBeVisible()
-  await page.getByRole('link', { name: site.notFound.link.label }).click()
-  await expect(page.getByRole('heading', { level: 1, name: home.hero.headline })).toBeVisible()
-  expect(errors).toEqual([])
+    const response = await page.goto(path, { waitUntil: 'networkidle' })
+    expect(response?.status()).toBe(404)
+    await expect(page.getByRole('heading', { level: 1, name: site.notFound.headline })).toBeVisible()
+    await page.getByRole('link', { name: site.notFound.link.label }).click()
+    await expect(page.getByRole('heading', { level: 1, name: home.hero.headline })).toBeVisible()
+    expect(errors).toEqual([])
+  })
+}
+
+test('the host is told that every script and stylesheet of a page can be kept for good', async ({ page, request }) => {
+  await page.goto('/')
+  const files = await page
+    .locator('script[src], link[rel="stylesheet"], link[rel="modulepreload"], link[rel="preload"]')
+    .evaluateAll((elements) =>
+      // The ones added while the page runs carry the site's address too.
+      elements.map((element) => new URL((element.getAttribute('src') ?? element.getAttribute('href'))!, location.href).pathname),
+    )
+  expect(files.length).toBeGreaterThan(0)
+  const rules = (await (await request.get('/_headers')).text()).split('\n')
+  for (const file of files) expect(rules, file).toContain(file)
 })
 
 test('a link to a section of the other page lands on that section', async ({ page }) => {
