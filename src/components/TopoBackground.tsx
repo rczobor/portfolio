@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { whenIdle } from './when-idle.ts'
 
 /**
  * The generative background, self-contained so another effect can take its place: this
@@ -25,15 +26,7 @@ export function TopoBackground({ className = '' }: { className?: string }) {
       if (stop) canvas.dataset.ready = ''
     }
 
-    let cancel: () => void
-    if ('requestIdleCallback' in window) {
-      const handle = requestIdleCallback(start, { timeout: 2000 })
-      cancel = () => cancelIdleCallback(handle)
-    } else {
-      // Safari has no requestIdleCallback.
-      const handle = setTimeout(start, 200)
-      cancel = () => clearTimeout(handle)
-    }
+    const cancel = whenIdle(start)
 
     return () => {
       unmounted = true

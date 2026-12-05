@@ -10,6 +10,16 @@ const PAGES = [
 // The ground colour of each theme, as the browser reports it.
 const GROUND = { light: 'rgb(246, 247, 244)', dark: 'rgb(14, 17, 19)' }
 
+// The tests never reach Mapbox. The build they run against has a made-up token, and this
+// answers the map's requests itself: an empty style in place of the real one, nothing else.
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https:\/\/[^/]*\.mapbox\.com\//, (route) =>
+    route.request().url().includes('/styles/v1/')
+      ? route.fulfill({ json: { version: 8, sources: {}, layers: [] } })
+      : route.fulfill({ status: 204 }),
+  )
+})
+
 const ground = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
 
 /** Fails the test at the end if the page logged an error. Waits for React to take over. */
@@ -88,6 +98,79 @@ test('choosing a stop shows that stop and only that stop', async ({ page }) => {
   await expect(page.getByText(first.title)).toBeVisible()
   await expect(page.getByText(first.text)).toBeVisible()
   await expect(page.getByText(last.title)).toBeHidden()
+})
+
+test.describe('the live map', () => {
+  const [first, second] = stops
+  const liveMap = (page: Page) => page.locator('[data-live]')
+  const drawing = (page: Page) => page.getByRole('img', { name: home.map.description })
+  const button = (page: Page, stop: (typeof stops)[number]) => page.getByRole('button', { name: stop.button })
+
+  async function expectSelectorToWork(page: Page) {
+    await button(page, first).click()
+    await expect(page.getByText(first.title)).toBeVisible()
+    await expect(page.getByText(first.text)).toBeVisible()
+  }
+
+  test('takes over from the drawing and follows the selector', async ({ page }) => {
+    const expectNoErrors = await openWithoutErrors(page, '/')
+    await expect(liveMap(page)).toBeVisible()
+    await expect(page.getByRole('region', { name: home.map.description })).toBeVisible()
+    await expect(drawing(page)).toHaveCount(0)
+    await expectSelectorToWork(page)
+
+    // A marker selects its stop too. It may be off screen by now, so no real click.
+    await liveMap(page).getByText(second.marker[0]).dispatchEvent('click')
+    await expect(button(page, second)).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByText(second.title)).toBeVisible()
+    expectNoErrors()
+  })
+
+  test('lets the wheel scroll the page', async ({ page }) => {
+    await openWithoutErrors(page, '/')
+    await expect(liveMap(page)).toBeVisible()
+    await liveMap(page).hover()
+    await page.mouse.wheel(0, 300)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+    // Mapbox has a hint about zooming with the wheel, which is off here.
+    await expect(page.getByText(/scroll to zoom/)).toBeHidden()
+  })
+
+  test('loads for a visitor who prefers reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const expectNoErrors = await openWithoutErrors(page, '/')
+    await expect(liveMap(page)).toBeVisible()
+    await expectSelectorToWork(page)
+    expectNoErrors()
+  })
+
+  test('stays a drawing without WebGL and is never downloaded', async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null
+    })
+    const requested: string[] = []
+    page.on('request', (request) => requested.push(request.url()))
+    const expectNoErrors = await openWithoutErrors(page, '/')
+    // Long enough for the map to have loaded, had it been going to.
+    await page.waitForTimeout(500)
+    await expect(liveMap(page)).toBeHidden()
+    await expect(drawing(page)).toBeVisible()
+    expect(requested.filter((url) => /career-map|mapbox/.test(url))).toEqual([])
+    await expectSelectorToWork(page)
+    expectNoErrors()
+  })
+
+  test('stays a drawing when Mapbox refuses the map', async ({ page }) => {
+    await page.route(/\/styles\/v1\//, (route) => route.fulfill({ status: 401, json: { message: 'Not Authorized' } }))
+    const refused = page.waitForResponse(/\/styles\/v1\//)
+    await page.goto('/')
+    await refused
+    // The map removes itself.
+    await expect(page.locator('.mapboxgl-canvas')).toHaveCount(0)
+    await expect(liveMap(page)).toBeHidden()
+    await expect(drawing(page)).toBeVisible()
+    await expectSelectorToWork(page)
+  })
 })
 
 test('the theme control steps through the themes and the choice survives a reload', async ({ page }) => {

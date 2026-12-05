@@ -13,9 +13,18 @@ Needs Node 26 (`.node-version`) and pnpm (`packageManager` in `package.json`).
     pnpm install
     pnpm dev
 
+The map in the hero is Mapbox GL JS and needs a public Mapbox token, in `.env.local`:
+
+    VITE_MAPBOX_TOKEN=pk.…
+
+Without one the map stays a drawing and everything else works. The route on the map is
+OpenStreetMap data (© OpenStreetMap contributors), saved in `src/content/route.json` by
+`node scripts/fetch-route.ts`.
+
 `pnpm lint`, `pnpm typecheck` and `pnpm test` are the quick checks, and `pnpm check` runs
 everything. `pnpm test:e2e` builds the site and tests the built files in Chromium, at phone
-and desktop sizes. It needs a browser, installed once and again after a Playwright update:
+and desktop sizes, answering the map's requests itself, so it needs no token and never
+reaches Mapbox. It needs a browser, installed once and again after a Playwright update:
 
     pnpm exec playwright install --only-shell chromium
 
@@ -28,5 +37,6 @@ Cloudflare builds and deploys on every push to `main`.
 
 - Build command: `pnpm build`
 - Deploy command: `npx wrangler deploy`
+- Build variable: `VITE_MAPBOX_TOKEN`, a public token restricted to the site's addresses
 
 `pnpm build` writes the pages to `dist/client`, which is the only folder deployed.

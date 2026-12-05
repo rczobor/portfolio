@@ -15,5 +15,8 @@ export default defineConfig({
   webServer: {
     command: `pnpm build && pnpm exec vite preview --config e2e/static-server.config.ts --port 4174 --strictPort`,
     url: URL,
+    // A made-up token, so the build includes the live map. The tests answer its requests
+    // themselves (see e2e/site.spec.ts) and never reach Mapbox.
+    env: { VITE_MAPBOX_TOKEN: 'pk.e2e' },
   },
 })

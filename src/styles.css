@@ -82,6 +82,11 @@
     text-transform: uppercase;
   }
 
+  /* The live map clips whatever lies outside it, so its focus ring sits inside the edge. */
+  .mapboxgl-canvas:focus-visible {
+    outline-offset: -5px;
+  }
+
   /* The route on the drawn map. A leg draws itself along its length when it gains `on`. */
   .route-leg {
     fill: none;
