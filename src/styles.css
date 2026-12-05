@@ -23,6 +23,9 @@
   --color-accent: light-dark(#c8201a, #ff5a4f);
   --color-on-accent: light-dark(#ffffff, #0e1113);
 
+  /* The contour lines of the background, with their opacity. */
+  --color-topo: light-dark(rgb(140 122 85 / 0.34), rgb(125 151 161 / 0.5));
+
   /* For the drawn maps only. */
   --color-map-land: light-dark(#edf0e8, #12171a);
   --color-map-forest: light-dark(#dde6d3, #141d18);
