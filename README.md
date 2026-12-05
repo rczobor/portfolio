@@ -17,7 +17,8 @@ The maps are Mapbox GL JS and need a public Mapbox token, in `.env.local`:
 
     VITE_MAPBOX_TOKEN=pk.…
 
-Without one the maps stay drawings and everything else works.
+Without one the home page has no map, the routing demo stays a drawing, and everything else
+works.
 
 The routes on the maps are OpenStreetMap data (© OpenStreetMap contributors), fetched once
 and saved in the repository, so the site never calls a routing service:

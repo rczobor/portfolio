@@ -39,6 +39,21 @@
 
   --font-sans: 'Inter Variable', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* A dot of the hero map's loader. Opacity and transform only, which never hold up the page. */
+  --animate-stop-pulse: stop-pulse 1.2s ease-in-out infinite both;
+  @keyframes stop-pulse {
+    0%,
+    80%,
+    100% {
+      opacity: 0.25;
+      transform: scale(0.7);
+    }
+    40% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
 }
 
 @layer base {
@@ -87,7 +102,11 @@
     outline-offset: -5px;
   }
 
-  /* The route on the drawn map. A leg draws itself along its length when it gains `on`. */
+  /*
+   * The route on the drawn maps. A leg draws itself along its length when it gains `on`.
+   * That is a transition and not an animation, so that a leg which is on when the page
+   * opens is simply there.
+   */
   .route-leg {
     fill: none;
     stroke: var(--color-accent);
@@ -100,23 +119,13 @@
     filter: drop-shadow(0 0 6px var(--color-route-glow));
   }
   .route-leg.on {
+    stroke-dashoffset: 0;
     opacity: 1;
-    animation: draw-route 1.1s cubic-bezier(0.6, 0, 0.2, 1) forwards;
-  }
-  /* On first load the second leg waits for the first. */
-  .route-leg.on.late {
-    animation-delay: 0.9s;
+    transition: stroke-dashoffset 1.1s cubic-bezier(0.6, 0, 0.2, 1);
   }
   @media (prefers-reduced-motion: reduce) {
     .route-leg.on {
-      animation: none;
-      stroke-dashoffset: 0;
+      transition: none;
     }
-  }
-}
-
-@keyframes draw-route {
-  to {
-    stroke-dashoffset: 0;
   }
 }

@@ -50,6 +50,9 @@ for (const { path, title, description, headline } of PAGES) {
 
   test(`${path} describes itself to search engines and link previews`, async ({ page, request }) => {
     await page.goto(path)
+    // Search engines may list it.
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
+    await expect(page.locator('meta[name="description"]')).toHaveCount(1)
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', description)
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', site.url + path)
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', title)
@@ -131,8 +134,18 @@ test('choosing a stop shows that stop and only that stop', async ({ page }) => {
 test.describe('the live map', () => {
   const [first, second] = stops
   const liveMap = (page: Page) => page.locator('[data-live]')
-  const drawing = (page: Page) => page.getByRole('img', { name: home.map.description })
   const button = (page: Page, stop: (typeof stops)[number]) => page.getByRole('button', { name: stop.button })
+
+  /** With no map, nothing holds its place either: the buttons' row is the first thing in the card. */
+  const expectNoMapPanel = (page: Page) =>
+    expect(page.getByRole('group', { name: 'Career stop' }).locator('xpath=../preceding-sibling::*')).toHaveCount(0)
+
+  /** The map waits for the visitor to do something, and moving the mouse will do. */
+  async function openMap(page: Page) {
+    const expectNoErrors = await openWithoutErrors(page, '/')
+    await page.mouse.move(8, 8)
+    return expectNoErrors
+  }
 
   async function expectSelectorToWork(page: Page) {
     await button(page, first).click()
@@ -140,11 +153,39 @@ test.describe('the live map', () => {
     await expect(page.getByText(first.text)).toBeVisible()
   }
 
-  test('takes over from the drawing and follows the selector', async ({ page }) => {
-    const expectNoErrors = await openWithoutErrors(page, '/')
+  test('waits for the visitor before it downloads anything', async ({ page }) => {
+    const requested: string[] = []
+    page.on('request', (request) => requested.push(request.url()))
+    await openWithoutErrors(page, '/')
+    // Long enough for the map to have loaded, had it been going to.
+    await page.waitForTimeout(1000)
+    expect(requested.filter((url) => /career-map|mapbox/.test(url))).toEqual([])
+    await page.mouse.move(8, 8)
+    await expect(liveMap(page)).toBeVisible()
+  })
+
+  test('shows that it is loading from the first input until it is there', async ({ page }) => {
+    // The map's code arrives only when the test lets it.
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await page.route(/\/career-map-.*\.js$/, async (route) => {
+      await held
+      await route.continue()
+    })
+    const loader = page.locator('.animate-stop-pulse')
+    await openWithoutErrors(page, '/')
+    await expect(loader).toHaveCount(0)
+    await page.mouse.move(8, 8)
+    await expect(loader).toHaveCount(stops.length)
+    release()
+    await expect(liveMap(page)).toBeVisible()
+    await expect(loader).toHaveCount(0)
+  })
+
+  test('loads and follows the selector', async ({ page }) => {
+    const expectNoErrors = await openMap(page)
     await expect(liveMap(page)).toBeVisible()
     await expect(page.getByRole('region', { name: home.map.description })).toBeVisible()
-    await expect(drawing(page)).toHaveCount(0)
     await expectSelectorToWork(page)
 
     // A marker selects its stop too. It may be off screen by now, so no real click.
@@ -154,8 +195,38 @@ test.describe('the live map', () => {
     expectNoErrors()
   })
 
+  /** How far a stop's dot is from the middle of the map, across it, as a share of its width. */
+  async function offCentre(page: Page, index: number) {
+    const map = await liveMap(page).boundingBox()
+    const dot = await liveMap(page).getByText(String(index + 1), { exact: true }).boundingBox()
+    if (!map || !dot) throw new Error('The map or the dot is not on screen.')
+    return Math.abs(dot.x + dot.width / 2 - (map.x + map.width / 2)) / map.width
+  }
+
+  test('moves to a chosen stop, the one already chosen too', async ({ page }) => {
+    await openMap(page)
+    await expect(liveMap(page)).toBeVisible()
+    const index = stops.length - 1
+    await expect(button(page, stops[index])).toHaveAttribute('aria-pressed', 'true')
+    // Over the whole route, the last stop is near one end of it.
+    expect(await offCentre(page, index)).toBeGreaterThan(0.2)
+    await button(page, stops[index]).click()
+    await expect.poll(() => offCentre(page, index), { timeout: 5000 }).toBeLessThan(0.02)
+  })
+
+  test('keeps moving when the map is clicked on the way', async ({ page }) => {
+    await openMap(page)
+    await expect(liveMap(page)).toBeVisible()
+    await button(page, first).click()
+    const map = await liveMap(page).boundingBox()
+    if (!map) throw new Error('The map is not on screen.')
+    // A click that does not move the map, as on a marker.
+    await page.mouse.click(map.x + 10, map.y + 10)
+    await expect.poll(() => offCentre(page, 0), { timeout: 5000 }).toBeLessThan(0.02)
+  })
+
   test('lets the wheel scroll the page', async ({ page }) => {
-    await openWithoutErrors(page, '/')
+    await openMap(page)
     await expect(liveMap(page)).toBeVisible()
     await liveMap(page).hover()
     await page.mouse.wheel(0, 300)
@@ -166,13 +237,13 @@ test.describe('the live map', () => {
 
   test('loads for a visitor who prefers reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    const expectNoErrors = await openWithoutErrors(page, '/')
+    const expectNoErrors = await openMap(page)
     await expect(liveMap(page)).toBeVisible()
     await expectSelectorToWork(page)
     expectNoErrors()
   })
 
-  test('stays a drawing without WebGL and is never downloaded', async ({ page }) => {
+  test('is left out without WebGL and never downloaded', async ({ page }) => {
     await page.addInitScript(() => {
       HTMLCanvasElement.prototype.getContext = () => null
     })
@@ -181,22 +252,21 @@ test.describe('the live map', () => {
     const expectNoErrors = await openWithoutErrors(page, '/')
     // Long enough for the map to have loaded, had it been going to.
     await page.waitForTimeout(500)
-    await expect(liveMap(page)).toBeHidden()
-    await expect(drawing(page)).toBeVisible()
+    await expectNoMapPanel(page)
     expect(requested.filter((url) => /career-map|mapbox/.test(url))).toEqual([])
     await expectSelectorToWork(page)
     expectNoErrors()
   })
 
-  test('stays a drawing when Mapbox refuses the map', async ({ page }) => {
+  test('is left out when Mapbox refuses the map', async ({ page }) => {
     await page.route(/\/styles\/v1\//, (route) => route.fulfill({ status: 401, json: { message: 'Not Authorized' } }))
     const refused = page.waitForResponse(/\/styles\/v1\//)
     await page.goto('/')
+    await page.mouse.move(8, 8)
     await refused
     // The map removes itself.
     await expect(page.locator('.mapboxgl-canvas')).toHaveCount(0)
-    await expect(liveMap(page)).toBeHidden()
-    await expect(drawing(page)).toBeVisible()
+    await expectNoMapPanel(page)
     await expectSelectorToWork(page)
   })
 })
