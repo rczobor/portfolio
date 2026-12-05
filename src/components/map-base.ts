@@ -6,7 +6,8 @@
 // needs one, the page freezes while the graphics driver compiles it, for 20 to 90 ms each
 // on Windows, and the style has dozens. So the rules here are:
 //   - Everything the first view needs is compiled before the map is shown. A map starts on
-//     that view, hidden, and `onReady` comes after it has drawn it.
+//     that view, hidden, and `onReady` comes after it has drawn it. A map that will move
+//     somewhere needing more, as the hero map does, looks there too before it is shown.
 //   - Nothing new is needed afterwards. Fog, terrain and landmark models, which each bring
 //     shaders of their own, are off, and a map's own layers go in as soon as the style does.
 // Measure before changing any of it: `map.painter.context._compileStats` lists every stall.
@@ -37,7 +38,8 @@ const darkScheme = matchMedia('(prefers-color-scheme: dark)')
 /** The theme is the visitor's choice, set as an attribute on <html>, or else the system's. */
 const isDark = () => (document.documentElement.dataset.theme ?? (darkScheme.matches ? 'dark' : 'light')) === 'dark'
 
-const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
+/** Slow at both ends. */
+export const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 
 export function element(tag: string, className: string, text = '') {
   const made = document.createElement(tag)
@@ -62,6 +64,8 @@ type Options = {
   onTheme: (theme: Theme) => void
   /** The map has drawn itself and can take over from the poster. */
   onReady: () => void
+  /** The map could not load and has removed itself. */
+  onFail?: () => void
 }
 
 export type LiveMap = {
@@ -134,9 +138,11 @@ export function startMap(container: HTMLElement, options: Options): LiveMap | nu
   })
 
   // With no listener Mapbox logs every error to the console. If the map cannot even load,
-  // for example because the token is refused, it goes away and the poster stays.
+  // for example because the token is refused, it goes away.
   map.on('error', () => {
-    if (phase === 'loading') stop()
+    if (phase !== 'loading') return
+    stop()
+    options.onFail?.()
   })
 
   return { map, phase: () => phase, stop }
@@ -145,8 +151,11 @@ export function startMap(container: HTMLElement, options: Options): LiveMap | nu
 /**
  * Adds a route to the map as a line that can be drawn part of the way along, with nothing
  * drawn to begin with. Call it from `onStyle`.
+ *
+ * `side` moves the line that many pixels to the right of its direction of travel, so that
+ * a route which goes down a road and comes back up it shows as two lines, not one.
  */
-export function addRoute(map: MapboxMap, id: string, coordinates: Point[]) {
+export function addRoute(map: MapboxMap, id: string, coordinates: Point[], side = 0) {
   const glow = `${id}-glow`
   map.addSource(id, {
     type: 'geojson',
@@ -168,8 +177,11 @@ export function addRoute(map: MapboxMap, id: string, coordinates: Point[]) {
       paint: {
         'line-width': width,
         'line-blur': blur,
+        'line-offset': side,
         // Keeps its colour at night instead of dimming with the rest of the map.
         'line-emissive-strength': 1,
+        // Seen through the 3D buildings in front of it, more faintly.
+        'line-occlusion-opacity': 0.6,
         'line-trim-offset': [0, 1],
       },
     })

@@ -1,13 +1,13 @@
-// The live map in the hero card: the stops and the route between them, seen along the
-// avenue. See map-base.ts for what it shares with the other map and why it loads the way
-// it does. Here that means the opening move keeps its zoom and tilt, so that the first view
-// has already compiled every shader the move needs.
+// The live map in the hero card: the stops and the route between them. It opens on one
+// still view across the avenue with every stop in it. Choosing a stop glides the camera
+// down to it while the route draws as far as that stop. See map-base.ts for what it shares
+// with the other map and why it loads the way it does.
 
 import { Marker } from 'mapbox-gl/esm'
-import { bearing } from '../content/geo.ts'
+import { bearing, distance } from '../content/geo.ts'
 import { home, type Stop, stops } from '../content/home.ts'
 import { legs, stopProgress } from '../content/route.ts'
-import { addRoute, element, reducedMotion, type Route, startMap } from './map-base.ts'
+import { addRoute, ease, element, reducedMotion, type Route, startMap } from './map-base.ts'
 
 const lngLat = ({ coordinates }: Stop): [number, number] => [coordinates.longitude, coordinates.latitude]
 
@@ -15,37 +15,81 @@ const POINTS = stops.map(lngLat)
 /** How much of the route is drawn when each stop is selected. */
 const PROGRESS = stopProgress(legs)
 
-/** How long the camera takes to reach a stop, and the route with it, in milliseconds. */
-const MOVE = 2600
-/** How long the map takes to fade in over the drawing (`duration-700` in LiveMap.tsx). */
-const FADE = 700
-/** The opening move swings round to its view from this many degrees off. */
-const OPENING_TURN = -30
+/** How far the camera leans over the whole route. Low enough to keep the horizon out of sight. */
+const PITCH = 55
+/** The route runs up the picture at this angle from upright, in degrees. */
+const SLANT = 46
+/** How much of the map's width the two stops farthest apart span, seen from above. */
+const SPAN = 0.8
 /**
- * The steepest the camera looks. It reaches the farthest stop from either end of the
- * avenue and stops short of the horizon, which has nothing to soften it with the fog off.
+ * The route keeps this many pixels to the right of its way, as traffic does. It goes down the
+ * avenue and comes back up it, and would otherwise cover itself.
  */
-const PITCH = 62
+const SIDE = 4
+/** What one pixel covers at zoom 0 on the equator, in metres. */
+const EQUATOR_METRES_PER_PIXEL = 78271.5
+
+/** How close the camera comes to a chosen stop. The style's 3D buildings stand from here. */
+const CLOSE_ZOOM = 15.4
+/** How far it leans there. */
+const CLOSE_PITCH = 62
+/**
+ * At every stop the camera faces up the avenue, turned this many degrees from it. Being the
+ * same at each stop, a move between them never swings the camera round.
+ */
+const CLOSE_TURN = 24
+/** How far below the middle a chosen stop sits, as a share of the map's height. */
+const CLOSE_DROP = 0.3
+/** At most how far a move between stops rises, in zoom levels, and tips the camera, in degrees. */
+const RISE = 0.9
+const TIP = 14
+
+/** The two stops farthest apart, the southern one first, so that north stays near the top. */
+const ENDS = POINTS.flatMap((from, index) => POINTS.slice(index + 1).map((to) => [from, to]))
+  .reduce((widest, pair) => (distance(pair[0], pair[1]) > distance(widest[0], widest[1]) ? pair : widest))
+  .toSorted((a, b) => a[1] - b[1])
+/** Which way the avenue runs, from its southern end. */
+const AVENUE = bearing(ENDS[0], ENDS[1])
+
+type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: number; top: number }
 
 /**
- * The camera at a stop looks back down the leg that led there, so the route so far runs
- * off into the distance. The first stop has no such leg and looks down the one leaving it.
+ * The one view: every stop in the picture, with the route running up it from left to right.
+ * It is worked out from the stops and the size of the map, so a new stop or a narrower
+ * screen needs nothing here.
  */
-function cameraAt(index: number, container: HTMLElement) {
-  const leg = legs[Math.max(index - 1, 0)]
-  const far = index === 0 ? leg.at(-1)! : leg[0]
+function overview(container: HTMLElement): Camera {
+  const [south, north] = ENDS
+  const center: [number, number] = [(south[0] + north[0]) / 2, (south[1] + north[1]) / 2]
+  const metresPerPixel = distance(south, north) / (container.clientWidth * SPAN)
+  const latitude = (center[1] * Math.PI) / 180
   return {
-    center: POINTS[index],
-    // The style's buildings start at zoom 15.
-    zoom: 15.2,
+    center,
+    zoom: Math.log2((EQUATOR_METRES_PER_PIXEL * Math.cos(latitude)) / metresPerPixel),
     pitch: PITCH,
-    bearing: bearing(POINTS[index], far),
-    // Puts the stop low in the picture, which leaves the room above it for the distance.
-    padding: { top: container.clientHeight * 0.4, bottom: 0, left: 0, right: 0 },
+    bearing: AVENUE - SLANT,
+    top: 0,
   }
 }
 
-/** A numbered dot with the stop's name and years beside it, as on the drawn map. */
+/** Close to a stop, with the avenue running on beyond it. */
+function closeUp(index: number, container: HTMLElement): Camera {
+  return {
+    center: POINTS[index],
+    zoom: CLOSE_ZOOM,
+    pitch: CLOSE_PITCH,
+    bearing: AVENUE - CLOSE_TURN,
+    top: container.clientHeight * CLOSE_DROP,
+  }
+}
+
+/** A camera as Mapbox takes it. The drop is padding, which moves the centre down the picture. */
+const toMapbox = ({ top, ...camera }: Camera) => ({ ...camera, padding: { top, bottom: 0, left: 0, right: 0 } })
+
+/** A move takes longer the farther it goes, in milliseconds. */
+const moveTime = (metres: number) => Math.min(Math.max(1400 + metres * 0.45, 1600), 2800)
+
+/** A numbered dot with the stop's name and years beside it. */
 function createMarker(stop: Stop, index: number, onSelect: (index: number) => void) {
   // For the pointer only: the buttons under the map are the control everyone can use.
   const marker = element('div', 'group flex cursor-pointer items-center gap-1.5 data-selected:z-10')
@@ -53,20 +97,19 @@ function createMarker(stop: Stop, index: number, onSelect: (index: number) => vo
   const [name, years] = stop.marker
   const label = element(
     'span',
-    // On a narrow map the labels in the distance would cover each other, so only the
-    // selected stop keeps its label there.
-    'hidden border border-ink bg-card px-1.5 py-0.5 font-mono text-[11px] leading-tight font-medium text-ink group-data-selected:block @md:block',
+    // On a narrow map the labels would cover each other, so only the selected stop keeps
+    // its label there. Close to a stop, the others are far off and keep only their dots.
+    'hidden border border-ink bg-card px-1.5 py-0.5 font-mono text-[11px] leading-tight font-medium text-ink group-data-selected:block @md:block @md:group-data-far:hidden',
     name,
   )
   label.append(element('span', 'block text-muted', years))
-  marker.append(
-    element(
-      'span',
-      'grid size-6 place-items-center rounded-full bg-ink font-sans text-[11px] font-bold text-ground group-data-selected:bg-accent group-data-selected:text-on-accent',
-      String(index + 1),
-    ),
-    label,
+  const dot = element(
+    'span',
+    'relative grid size-6 place-items-center rounded-full bg-ink font-sans text-[11px] font-bold text-ground group-data-selected:bg-accent group-data-selected:text-on-accent',
+    String(index + 1),
   )
+  dot.append(element('span', 'pointer-events-none absolute inset-0 rounded-full border-2 border-accent opacity-0'))
+  marker.append(dot, label)
   marker.addEventListener('click', () => onSelect(index))
   // Anchored so that the dot, not the label, sits on the place.
   return new Marker({ element: marker, anchor: 'left', offset: [-12, 0] }).setLngLat(POINTS[index])
@@ -76,14 +119,16 @@ type Options = {
   token: string
   /** The stop the map opens on. */
   selected: number
-  /** A marker was clicked. */
+  /** A marker was clicked. The map has already moved to its stop. */
   onSelect: (index: number) => void
-  /** The map has drawn itself and can take over from the poster. */
+  /** The map has drawn itself and can be shown. */
   onReady: () => void
+  /** The map could not load and has removed itself. */
+  onFail: () => void
 }
 
 export type CareerMap = {
-  /** Moves the camera to a stop and draws the route as far as it. */
+  /** Moves the camera to a stop and draws the route as far as it, the selected one included. */
   select: (index: number) => void
   stop: () => void
 }
@@ -91,75 +136,169 @@ export type CareerMap = {
 /**
  * Starts the map in `container`, or returns null if the browser cannot draw it.
  *
- * The map opens a turn away from the selected stop's view and swings round to it once it
- * is shown. A visitor who prefers reduced motion gets no swing, cuts between stops and the
- * route drawn at once.
+ * It opens over the whole route, already drawn to the selected stop. A visitor who prefers
+ * reduced motion gets cuts instead of moves and the route redrawn at once.
  */
 export function startCareerMap(container: HTMLElement, options: Options): CareerMap | null {
   let selected = options.selected
+  /** Whether the camera is at the selected stop rather than over the whole route. */
+  let close = false
+  /** Whether the visitor has moved the map since the camera last set off for a stop. */
+  let strayed = false
+  /** Whether the map has been handed over to be shown. */
+  let shown = false
   let route: Route | undefined
-  let firstMove: ReturnType<typeof setTimeout> | undefined
+  let flight = 0
+  const { top: _, ...opening } = overview(container)
 
   const live = startMap(container, {
     token: options.token,
     title: home.map.description,
-    view: { maxPitch: PITCH },
+    view: { ...opening, maxPitch: CLOSE_PITCH },
     onStyle: (map) => {
-      route = addRoute(map, 'route', legs.flat())
+      route = addRoute(map, 'route', legs.flat(), SIDE)
     },
     onTheme: (theme) => route?.paint(theme),
     onReady: () => {
-      options.onReady()
-      // The opening move waits for the fade, so that it is seen from its start.
-      firstMove = setTimeout(show, reducedMotion.matches ? 0 : FADE)
+      // Up close the style draws 3D buildings and their shadows, whose shaders would each
+      // freeze the first move to a stop (see map-base.ts). So the hidden map looks at a
+      // stop up close first, which compiles them now, and then returns to its opening view.
+      // Measured: the first stop's close-up needs every shader that the others and the
+      // moves between them do.
+      map.jumpTo(toMapbox(closeUp(0, container)))
+      map.once('idle', () => {
+        map.jumpTo(toMapbox(overview(container)))
+        map.once('idle', show)
+      })
     },
+    onFail: options.onFail,
   })
   if (!live) return null
-  const { map, phase } = live
+  const { map } = live
 
-  const markers = stops.map((stop, index) => createMarker(stop, index, options.onSelect).addTo(map))
+  const markers = stops.map((stop, index) =>
+    createMarker(stop, index, (index) => {
+      select(index)
+      options.onSelect(index)
+    }).addTo(map),
+  )
 
   function markSelected() {
     for (const [index, marker] of markers.entries()) {
       marker.getElement().toggleAttribute('data-selected', index === selected)
+      marker.getElement().toggleAttribute('data-far', close && index !== selected)
     }
   }
 
-  /** Where the hidden map waits: the selected stop's view, a turn away if it will swing. */
-  function openingCamera() {
-    const camera = cameraAt(selected, container)
-    if (!reducedMotion.matches) camera.bearing += OPENING_TURN
-    return camera
-  }
+  const target = () => (close ? closeUp(selected, container) : overview(container))
 
   function show() {
-    clearTimeout(firstMove)
-    // The map went away because it could not load, and the poster carries on without it.
-    if (phase() === 'stopped') return
-    if (phase() === 'loading') {
-      // Still hidden, so it can simply wait at the new stop.
-      map.jumpTo(openingCamera())
+    shown = true
+    route?.drawTo(PROGRESS[selected], 0)
+    options.onReady()
+    // Fetches the ground around each stop and on the way there, ahead of a move. Not for
+    // cuts: Mapbox makes every move a cut under reduced motion, and a preload one then fails.
+    if (reducedMotion.matches) return
+    for (const index of POINTS.keys()) map.easeTo({ ...toMapbox(closeUp(index, container)), preloadOnly: true })
+  }
+
+  function current(): Camera {
+    const { lng, lat } = map.getCenter()
+    return {
+      center: [lng, lat],
+      zoom: map.getZoom(),
+      pitch: map.getPitch(),
+      bearing: map.getBearing(),
+      top: map.getPadding().top ?? 0,
+    }
+  }
+
+  /** The chosen stop's dot sends out a ring once the camera is there. */
+  function ring() {
+    if (reducedMotion.matches) return
+    const dot = markers[selected].getElement().firstElementChild
+    dot?.animate([{ scale: 1 }, { scale: 1.3 }, { scale: 1 }], { duration: 450, easing: 'ease-out' })
+    dot?.lastElementChild?.animate(
+      [
+        { scale: 1, opacity: 0.9 },
+        { scale: 2.8, opacity: 0 },
+      ],
+      { duration: 900, easing: 'ease-out' },
+    )
+  }
+
+  /**
+   * Moves the camera to `to`. A long move between stops rises and tips the camera towards
+   * the ground on the way, so the ground slides by at a calm speed, then comes back down.
+   */
+  function fly(to: Camera, duration: number) {
+    cancelAnimationFrame(flight)
+    const from = current()
+    // The short way round.
+    const turn = ((to.bearing - from.bearing + 540) % 360) - 180
+    // A move that already zooms in a long way needs no rise.
+    const height =
+      Math.min(distance(from.center, to.center) / 2000, 1) * Math.max(1 - Math.abs(to.zoom - from.zoom) / 1.5, 0)
+    // Timed from the first frame: a frame's time can be earlier than the click that asked for it.
+    let start: number | undefined
+    function step(now: number) {
+      start ??= now
+      const t = Math.min((now - start) / duration, 1)
+      const along = ease(t)
+      const arc = Math.sin(Math.PI * t) * height
+      const between = (a: number, b: number) => a + (b - a) * along
+      map.jumpTo(
+        toMapbox({
+          center: [between(from.center[0], to.center[0]), between(from.center[1], to.center[1])],
+          zoom: between(from.zoom, to.zoom) - RISE * arc,
+          pitch: between(from.pitch, to.pitch) - TIP * arc,
+          bearing: from.bearing + turn * along,
+          top: between(from.top, to.top),
+        }),
+      )
+      if (t < 1) flight = requestAnimationFrame(step)
+      else ring()
+    }
+    flight = requestAnimationFrame(step)
+  }
+
+  function select(index: number) {
+    if (index === selected && close && !strayed) return
+    strayed = false
+    selected = index
+    // While the map is still hidden, it opens over the whole route with this stop selected.
+    if (!shown) return markSelected()
+    close = true
+    markSelected()
+    const to = closeUp(selected, container)
+    if (reducedMotion.matches) {
+      map.jumpTo(toMapbox(to))
+      route?.drawTo(PROGRESS[selected], 0)
       return
     }
-    // Under reduced motion Mapbox turns the flight into a cut by itself.
-    map.flyTo({ ...cameraAt(selected, container), duration: MOVE })
-    route?.drawTo(PROGRESS[selected], MOVE)
+    const duration = moveTime(distance(current().center, to.center))
+    fly(to, duration)
+    route?.drawTo(PROGRESS[selected], duration)
   }
 
   markSelected()
-  // Here and not in the map's options, because those take no padding.
-  map.jumpTo(openingCamera())
+  // A drag or a pinch takes over from a move, and choosing the same stop again goes back.
+  // Only one that moves the map: a click on a marker or a one-finger scroll does not.
+  map.on('movestart', ({ originalEvent }) => {
+    if (!originalEvent) return
+    cancelAnimationFrame(flight)
+    strayed = true
+  })
+  // The views depend on the map's size, so a resize sets the current one again.
+  map.on('resize', () => {
+    if (!shown) return
+    cancelAnimationFrame(flight)
+    map.jumpTo(toMapbox(target()))
+  })
+  map.once('remove', () => cancelAnimationFrame(flight))
 
   return {
-    select(index) {
-      if (index === selected) return
-      selected = index
-      markSelected()
-      show()
-    },
-    stop() {
-      clearTimeout(firstMove)
-      live.stop()
-    },
+    select,
+    stop: live.stop,
   }
 }
