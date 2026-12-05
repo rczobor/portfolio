@@ -25,6 +25,8 @@ export function CareerMap() {
   const [selected, setSelected] = useState(stops.length - 1)
   const [firstLoad, setFirstLoad] = useState(true)
   const containerRef = useRef<HTMLDivElement>(null)
+  /** The stop selected right now, for the map to open on whenever it starts. */
+  const selectedRef = useRef(selected)
   const [map, setMap] = useState<LiveMap | null>(null)
   /** The live map has drawn itself and taken over from the drawing. */
   const [live, setLive] = useState(false)
@@ -47,7 +49,12 @@ export function CareerMap() {
       if (!hasWebGL2()) return
       const { startCareerMap } = await import('./career-map.ts')
       if (unmounted || !container) return
-      started = startCareerMap(container, { token, onSelect: select, onReady: () => setLive(true) })
+      started = startCareerMap(container, {
+        token,
+        selected: selectedRef.current,
+        onSelect: select,
+        onReady: () => setLive(true),
+      })
       setMap(started)
     }
 
@@ -69,7 +76,10 @@ export function CareerMap() {
     }
   }, [])
 
-  useEffect(() => map?.select(selected), [map, selected])
+  useEffect(() => {
+    selectedRef.current = selected
+    map?.select(selected)
+  }, [map, selected])
 
   return (
     <div>
