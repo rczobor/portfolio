@@ -8,9 +8,10 @@ import { MapFrame, useLiveMap } from './LiveMap.tsx'
  * The map card: the map, one button per stop, and the selected stop's details. Without
  * JavaScript the buttons hide and every stop is listed.
  *
- * The map loads once the visitor has done something (see LiveMap.tsx), then fades in over
- * a plain panel that holds its place and shows that it is loading. If there can be no map (no token, no WebGL 2, or
- * Mapbox refuses it) the panel goes too, and the card is the buttons and the details alone.
+ * Until the map is there, the card shows a picture of its opening view (see `.career-poster`
+ * in styles.css). The map loads once the visitor has done something (see LiveMap.tsx), shows
+ * that it is loading over the picture, then fades in over it. If there can be no map (no
+ * JavaScript, token or WebGL 2, or Mapbox refuses it) the picture stays.
  */
 export function CareerMap() {
   // The last stop is the present, so the card opens on it.
@@ -24,16 +25,24 @@ export function CareerMap() {
   return (
     <div>
       <div className="border border-ink bg-card">
-        {!failed && (
-          <div className="border-b border-ink noscript:hidden">
-            <MapFrame
-              // The shape of the map, in the colour of its land.
-              poster={<div className="relative aspect-[19/13] bg-map-land">{loading && !live && <Loading />}</div>}
-              containerRef={containerRef}
-              live={live}
-            />
-          </div>
-        )}
+        {/* The picture's size decides which picture it is. */}
+        <div className="@container border-b border-ink">
+          <MapFrame
+            poster={
+              <div
+                role="img"
+                aria-label={home.map.description}
+                // Once the live map covers the picture, only the map is announced.
+                aria-hidden={live}
+                className="career-poster relative aspect-[19/13] bg-map-land"
+              >
+                {loading && !live && !failed && <Loading />}
+              </div>
+            }
+            containerRef={containerRef}
+            live={live}
+          />
+        </div>
         <div className="flex flex-col gap-4 px-5 py-[18px]">
           <fieldset className="flex min-w-0 flex-wrap pt-px pl-px noscript:hidden">
             <legend className="sr-only">Career stop</legend>
@@ -76,17 +85,22 @@ export function CareerMap() {
   )
 }
 
-/** Three dots taking turns, one for each stop, while the map loads. Still for reduced motion. */
+/**
+ * Three dots taking turns, one for each stop, while the map loads. Still for reduced motion.
+ * On a patch of card, to stand out from the picture.
+ */
 function Loading() {
   return (
-    <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center gap-2.5">
-      {stops.map((stop, index) => (
-        <span
-          key={stop.id}
-          className="size-2.5 animate-stop-pulse rounded-full bg-accent motion-reduce:animate-none motion-reduce:opacity-60"
-          style={{ animationDelay: `${index * 0.2}s` }}
-        />
-      ))}
+    <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+      <div className="flex gap-2.5 border border-ink bg-card px-3.5 py-3">
+        {stops.map((stop, index) => (
+          <span
+            key={stop.id}
+            className="size-2.5 animate-stop-pulse rounded-full bg-accent motion-reduce:animate-none motion-reduce:opacity-60"
+            style={{ animationDelay: `${index * 0.2}s` }}
+          />
+        ))}
+      </div>
     </div>
   )
 }

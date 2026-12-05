@@ -97,6 +97,32 @@
     text-transform: uppercase;
   }
 
+  /*
+   * The hero map's poster: a picture of the live map's opening view, drawn by
+   * scripts/draw-map-posters.ts. One for each theme, and one for a card narrow enough that
+   * the map labels only the selected stop. Only the picture shown is downloaded.
+   */
+  .career-poster {
+    --light: url('./assets/career-poster-light.webp');
+    --dark: url('./assets/career-poster-dark.webp');
+    background-image: var(--light);
+    background-size: cover;
+  }
+  @container (width >= 28rem) {
+    .career-poster {
+      --light: url('./assets/career-poster-light-wide.webp');
+      --dark: url('./assets/career-poster-dark-wide.webp');
+    }
+  }
+  :root[data-theme='dark'] .career-poster {
+    background-image: var(--dark);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .career-poster {
+      background-image: var(--dark);
+    }
+  }
+
   /* The live map clips whatever lies outside it, so its focus ring sits inside the edge. */
   .mapboxgl-canvas:focus-visible {
     outline-offset: -5px;

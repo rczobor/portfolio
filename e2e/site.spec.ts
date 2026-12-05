@@ -95,6 +95,8 @@ test.describe('with JavaScript off', () => {
   test('the home page lists every stop in full', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1, name: home.hero.headline })).toBeVisible()
+    // The picture of the map needs no script.
+    await expect(page.getByRole('img', { name: home.map.description })).toBeVisible()
     for (const stop of stops) {
       await expect(page.getByText(stop.title)).toBeVisible()
       await expect(page.getByText(stop.text)).toBeVisible()
@@ -152,9 +154,8 @@ test.describe('the live map', () => {
   const liveMap = (page: Page) => page.locator('[data-live]')
   const button = (page: Page, stop: (typeof stops)[number]) => page.getByRole('button', { name: stop.button })
 
-  /** With no map, nothing holds its place either: the buttons' row is the first thing in the card. */
-  const expectNoMapPanel = (page: Page) =>
-    expect(page.getByRole('group', { name: 'Career stop' }).locator('xpath=../preceding-sibling::*')).toHaveCount(0)
+  /** The picture of the map's opening view, which holds its place until the map is there. */
+  const picture = (page: Page) => page.getByRole('img', { name: home.map.description })
 
   /** The map waits for the visitor to do something, and moving the mouse will do. */
   async function openMap(page: Page) {
@@ -178,6 +179,23 @@ test.describe('the live map', () => {
     expect(requested.filter((url) => /career-map|mapbox/.test(url))).toEqual([])
     await page.mouse.move(8, 8)
     await expect(liveMap(page)).toBeVisible()
+  })
+
+  test('shows a picture of it in the theme in use, and downloads only that one', async ({ page, isMobile }) => {
+    const shown = () => picture(page).evaluate((element) => getComputedStyle(element).backgroundImage)
+    const requested: string[] = []
+    page.on('request', (request) => requested.push(request.url()))
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto('/', { waitUntil: 'networkidle' })
+    // A phone's card is too narrow for every label, so its picture has only the selected one.
+    const dark = isMobile ? /career-poster-dark-(?!wide-)/ : /career-poster-dark-wide-/
+    expect(await shown()).toMatch(dark)
+    const pictures = requested.filter((url) => url.includes('career-poster'))
+    expect(pictures).toHaveLength(1)
+    expect(pictures[0]).toMatch(dark)
+    // A theme chosen on the page wins over the system's.
+    await page.evaluate(() => (document.documentElement.dataset.theme = 'light'))
+    expect(await shown()).toContain('career-poster-light')
   })
 
   test('shows that it is loading from the first input until it is there', async ({ page }) => {
@@ -259,7 +277,7 @@ test.describe('the live map', () => {
     expectNoErrors()
   })
 
-  test('is left out without WebGL and never downloaded', async ({ page }) => {
+  test('keeps its picture without WebGL and never downloads the map', async ({ page }) => {
     await page.addInitScript(() => {
       HTMLCanvasElement.prototype.getContext = () => null
     })
@@ -268,13 +286,13 @@ test.describe('the live map', () => {
     const expectNoErrors = await openWithoutErrors(page, '/')
     // Long enough for the map to have loaded, had it been going to.
     await page.waitForTimeout(500)
-    await expectNoMapPanel(page)
+    await expect(picture(page)).toBeVisible()
     expect(requested.filter((url) => /career-map|mapbox/.test(url))).toEqual([])
     await expectSelectorToWork(page)
     expectNoErrors()
   })
 
-  test('is left out when Mapbox refuses the map', async ({ page }) => {
+  test('keeps its picture when Mapbox refuses the map', async ({ page }) => {
     await page.route(/\/styles\/v1\//, (route) => route.fulfill({ status: 401, json: { message: 'Not Authorized' } }))
     const refused = page.waitForResponse(/\/styles\/v1\//)
     await page.goto('/')
@@ -282,7 +300,8 @@ test.describe('the live map', () => {
     await refused
     // The map removes itself.
     await expect(page.locator('.mapboxgl-canvas')).toHaveCount(0)
-    await expectNoMapPanel(page)
+    await expect(picture(page)).toBeVisible()
+    await expect(page.locator('.animate-stop-pulse')).toHaveCount(0)
     await expectSelectorToWork(page)
   })
 })
