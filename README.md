@@ -13,13 +13,18 @@ Needs Node 26 (`.node-version`) and pnpm (`packageManager` in `package.json`).
     pnpm install
     pnpm dev
 
-The map in the hero is Mapbox GL JS and needs a public Mapbox token, in `.env.local`:
+The maps are Mapbox GL JS and need a public Mapbox token, in `.env.local`:
 
     VITE_MAPBOX_TOKEN=pk.…
 
-Without one the map stays a drawing and everything else works. The route on the map is
-OpenStreetMap data (© OpenStreetMap contributors), saved in `src/content/route.json` by
-`node scripts/fetch-route.ts`.
+Without one the maps stay drawings and everything else works.
+
+The routes on the maps are OpenStreetMap data (© OpenStreetMap contributors), fetched once
+and saved in the repository, so the site never calls a routing service:
+
+- `node scripts/fetch-route.ts` saves the hero's route in `src/content/route.json`.
+- `node scripts/fetch-demo-routes.ts` saves the case study's two routes, one for each
+  vehicle, in `src/content/demo-routes.json`.
 
 `pnpm lint`, `pnpm typecheck` and `pnpm test` are the quick checks, and `pnpm check` runs
 everything. `pnpm test:e2e` builds the site and tests the built files in Chromium, at phone

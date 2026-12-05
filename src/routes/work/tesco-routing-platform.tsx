@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { A } from '../../components/A.tsx'
 import { EditorFigure } from '../../components/EditorFigure.tsx'
 import { COLUMN } from '../../components/layout.ts'
+import { RoutingDemo } from '../../components/RoutingDemo.tsx'
 import { SiteHeader } from '../../components/SiteHeader.tsx'
 import { caseStudy } from '../../content/case-study.ts'
 
@@ -16,7 +17,7 @@ const HEADING = 'mb-3.5 text-[26px] leading-tight font-bold tracking-[-0.01em]'
 const BODY = 'text-[17px] leading-[1.65]'
 
 function CaseStudy() {
-  const { back, figures, facts, problem, built, decisions, bug, footer } = caseStudy
+  const { back, figures, facts, problem, built, demo, decisions, bug, footer } = caseStudy
   return (
     <div className={COLUMN}>
       <SiteHeader />
@@ -52,6 +53,12 @@ function CaseStudy() {
               <h2 className={HEADING}>{built.heading}</h2>
               <p className={`${BODY} mb-6`}>{built.text}</p>
               <EditorFigure />
+            </section>
+
+            <section>
+              <h2 className={HEADING}>{demo.heading}</h2>
+              <p className={`${BODY} mb-5`}>{demo.text}</p>
+              <RoutingDemo />
             </section>
 
             <section>

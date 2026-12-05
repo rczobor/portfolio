@@ -84,6 +84,13 @@ test.describe('with JavaScript off', () => {
     await expect(page.getByRole('heading', { level: 1, name: caseStudy.headline })).toBeVisible()
     await expect(page.getByText(caseStudy.problem.text)).toBeVisible()
     await expect(page.getByRole('img', { name: /map editor/ })).toBeVisible()
+    // The demo lists what each vehicle's route comes to.
+    // The hidden buttons carry the same names, hence the filter.
+    for (const vehicle of caseStudy.demo.vehicles) {
+      await expect(page.getByText(vehicle.button).filter({ visible: true })).toHaveCount(1)
+    }
+    await expect(page.getByText(caseStudy.demo.readouts.allowed)).toBeVisible()
+    await expect(page.getByText(caseStudy.demo.readouts.avoided)).toBeVisible()
   })
 })
 
@@ -170,6 +177,52 @@ test.describe('the live map', () => {
     await expect(liveMap(page)).toBeHidden()
     await expect(drawing(page)).toBeVisible()
     await expectSelectorToWork(page)
+  })
+})
+
+test.describe('the routing demo', () => {
+  const { demo } = caseStudy
+  const [van, hgv] = demo.vehicles
+  const liveMap = (page: Page) => page.locator('[data-live]')
+  const drawing = (page: Page) => page.getByRole('img', { name: demo.description })
+  const button = (page: Page, vehicle: typeof van) => page.getByRole('button', { name: vehicle.button })
+  const readout = (page: Page, text: string) => page.getByText(text, { exact: true })
+
+  /** The van crosses the bridge, and choosing the HGV shows the route that avoids it. */
+  async function expectSelectorToWork(page: Page) {
+    await expect(button(page, van)).toHaveAttribute('aria-pressed', 'true')
+    await expect(readout(page, demo.readouts.allowed)).toBeVisible()
+    await button(page, hgv).click()
+    await expect(button(page, hgv)).toHaveAttribute('aria-pressed', 'true')
+    await expect(readout(page, demo.readouts.avoided)).toBeVisible()
+    await expect(readout(page, demo.readouts.allowed)).toBeHidden()
+  }
+
+  test('loads its map only when it comes near, and follows the selector', async ({ page }) => {
+    const expectNoErrors = await openWithoutErrors(page, CASE_STUDY)
+    // It starts further down than a screen and a bit, so nothing has loaded yet.
+    await expect(page.locator('.mapboxgl-canvas')).toHaveCount(0)
+    await button(page, van).scrollIntoViewIfNeeded()
+    await expect(liveMap(page)).toBeVisible()
+    await expect(page.getByRole('region', { name: demo.description })).toBeVisible()
+    await expect(drawing(page)).toHaveCount(0)
+    await expectSelectorToWork(page)
+    expectNoErrors()
+  })
+
+  test('stays a drawing without WebGL, with its credit', async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null
+    })
+    const expectNoErrors = await openWithoutErrors(page, CASE_STUDY)
+    await button(page, van).scrollIntoViewIfNeeded()
+    // Long enough for the map to have loaded, had it been going to.
+    await page.waitForTimeout(500)
+    await expect(liveMap(page)).toBeHidden()
+    await expect(drawing(page)).toBeVisible()
+    await expect(page.getByRole('link', { name: demo.credit.label })).toBeVisible()
+    await expectSelectorToWork(page)
+    expectNoErrors()
   })
 })
 
