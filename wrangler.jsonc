@@ -8,5 +8,8 @@
     "directory": "./dist/client",
     // An unknown address answers 404 with the nearest 404.html, or an empty body without one.
     "not_found_handling": "404-page"
-  }
+  },
+  // Workers Builds runs `wrangler preview` on non-production branches, which refuses to
+  // run without this block. Empty because a static site needs no Preview-only settings.
+  "previews": {}
 }
