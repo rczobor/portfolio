@@ -123,7 +123,7 @@ export const home = {
     links: [
       {
         label: 'LinkedIn',
-        target: { href: 'https://www.linkedin.com/in/r%C3%B3bert-czobor-134623130/' },
+        target: { href: 'https://www.linkedin.com/in/robert-czobor/' },
       },
       { label: 'GitHub', target: { href: 'https://github.com/rczobor' } },
       { label: 'Download CV (PDF)', target: CV },
