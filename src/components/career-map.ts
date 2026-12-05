@@ -138,8 +138,6 @@ export type CareerMap = {
 export function startCareerMap(container: HTMLElement, options: Options): CareerMap | null {
   const { token, onSelect, onReady } = options
   let selected = options.selected
-  const opening = cameraAt(selected, container)
-  if (!reducedMotion.matches) opening.bearing += OPENING_TURN
 
   let map: MapboxMap
   try {
@@ -148,7 +146,6 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
       accessToken: token,
       style: 'mapbox://styles/mapbox/standard',
       config: { basemap: { ...BASEMAP, lightPreset: isDark() ? 'night' : 'day' } },
-      ...opening,
       maxPitch: PITCH,
       maxBounds: LIMITS,
       // The wheel scrolls the page, and so does one finger. The mouse drags the map; on a
@@ -192,9 +189,20 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
     step(start)
   }
 
+  /** Where the hidden map waits: the selected stop's view, a turn away if it will swing. */
+  function openingCamera() {
+    const camera = cameraAt(selected, container)
+    if (!reducedMotion.matches) camera.bearing += OPENING_TURN
+    return camera
+  }
+
   function show() {
     clearTimeout(firstMove)
-    if (!loaded) return
+    if (!loaded) {
+      // Still hidden, so it can simply wait at the new stop.
+      map.jumpTo(openingCamera())
+      return
+    }
     // Under reduced motion Mapbox turns the flight into a cut by itself.
     map.flyTo({ ...cameraAt(selected, container), duration: MOVE })
     drawRouteTo(PROGRESS[selected], reducedMotion.matches ? 0 : MOVE)
@@ -224,6 +232,8 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
   theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
   darkScheme.addEventListener('change', applyTheme)
   markSelected()
+  // Here and not in the options above, because those take no padding.
+  map.jumpTo(openingCamera())
 
   // As soon as the style is in, so that all of this is part of the first view (see the top).
   map.on('style.load', () => {
