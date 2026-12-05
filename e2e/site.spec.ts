@@ -118,6 +118,22 @@ test.describe('with JavaScript off', () => {
   })
 })
 
+test('the home headline never leaves one word alone on its last line', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+  const lastLine = await page.locator('h1').evaluate((h1) => {
+    const text = h1.firstChild as Text
+    const tops = [...text.data.matchAll(/\S+/g)].map((word) => {
+      const range = document.createRange()
+      range.setStart(text, word.index)
+      range.setEnd(text, word.index + word[0].length)
+      return Math.round(range.getBoundingClientRect().top)
+    })
+    return tops.filter((top) => top === Math.max(...tops)).length
+  })
+  expect(lastLine).toBeGreaterThan(1)
+})
+
 test('choosing a stop shows that stop and only that stop', async ({ page }) => {
   await openWithoutErrors(page, '/')
   const [first, , last] = stops
