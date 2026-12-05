@@ -1,22 +1,9 @@
 import { expect, test } from 'vitest'
 import { stops } from './home.ts'
-import { bearing, distance, legs, stopProgress } from './route.ts'
+import { distance } from './geo.ts'
+import { legs, stopProgress } from './route.ts'
 
 const point = ({ coordinates }: (typeof stops)[number]) => [coordinates.longitude, coordinates.latitude]
-
-test('distance is in metres', () => {
-  // A degree of latitude is about 111 km anywhere.
-  expect(distance([19, 47], [19, 48])).toBeCloseTo(111_195, -2)
-  // A degree of longitude shrinks with latitude: about 76 km in Budapest.
-  expect(distance([19, 47.5], [20, 47.5])).toBeCloseTo(75_120, -2)
-})
-
-test('bearing is a compass direction', () => {
-  expect(bearing([19, 47], [19, 48])).toBeCloseTo(0)
-  expect(bearing([19, 47], [20, 47])).toBeCloseTo(90)
-  expect(bearing([19, 47], [19, 46])).toBeCloseTo(180)
-  expect(bearing([19, 47], [18, 47])).toBeCloseTo(270)
-})
 
 test('each stop lies as far along the route as the legs before it are long', () => {
   const south = [
