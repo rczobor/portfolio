@@ -64,6 +64,8 @@ export const home = {
   },
   map: {
     caption: 'Ten years, three stops, one three-kilometre stretch of Váci út in Budapest.',
+    /** What the map shows, for visitors who cannot see it. */
+    description: 'Map of Váci út in Budapest with three offices marked in the order I worked at them',
     labels: { river: 'Danube', avenue: 'Váci út', bridge: 'Árpád Bridge' },
   },
   work: {

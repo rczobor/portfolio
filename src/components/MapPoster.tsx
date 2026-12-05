@@ -19,15 +19,18 @@ const MONO = 'font-mono text-[11px] font-medium'
 
 /**
  * A drawn map of the three stops along Váci út, with the route drawn as far as the selected
- * stop. `firstLoad` plays the two legs one after the other.
+ * stop. `firstLoad` plays the two legs one after the other. It is also what the live map
+ * fades in over, and what stays if that map cannot load.
  */
-export function MapPoster({ selected, firstLoad }: { selected: number; firstLoad: boolean }) {
-  const { labels } = home.map
+export function MapPoster({ selected, firstLoad, hidden }: { selected: number; firstLoad: boolean; hidden: boolean }) {
+  const { labels, description } = home.map
   return (
     <svg
       viewBox="0 0 760 520"
       role="img"
-      aria-label="Map of Váci út in Budapest with three offices marked in the order I worked at them"
+      aria-label={description}
+      // Once the live map covers the drawing, only the map is announced.
+      aria-hidden={hidden}
       className="block h-auto w-full font-sans"
     >
       <rect width="760" height="520" className="fill-map-land" />
