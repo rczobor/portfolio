@@ -9,6 +9,10 @@ export const CASE_STUDY = { to: '/work/tesco-routing-platform' } satisfies Targe
 export const CV = { href: '/cv.pdf' } satisfies Target
 
 export const site = {
+  /** Where the site lives, for the addresses that must be written in full. */
+  url: 'https://portfolio.czobor94.workers.dev',
+  /** The picture shown with a link to the site. Drawn by `scripts/draw-social-image.ts`. */
+  socialImage: { path: '/social.png', width: 1200, height: 630 },
   name: 'Róbert Czobor',
   email: 'robert.czobor16@gmail.com',
   nav: [
@@ -17,4 +21,8 @@ export const site = {
     { label: 'Contact', target: { to: '/', hash: 'contact' } },
   ],
   cv: { label: 'CV (PDF)', target: CV },
-} satisfies { nav: TextLink[]; cv: TextLink; name: string; email: string }
+  notFound: {
+    headline: "This road isn't on the map.",
+    link: { label: 'Back to the start →', target: { to: '/' } },
+  },
+} satisfies { nav: TextLink[]; cv: TextLink; notFound: { headline: string; link: TextLink }; [key: string]: unknown }

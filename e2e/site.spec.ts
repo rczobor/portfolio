@@ -1,11 +1,12 @@
 import { expect, type Page, test } from '@playwright/test'
 import { caseStudy } from '../src/content/case-study.ts'
 import { home, stops } from '../src/content/home.ts'
+import { site } from '../src/content/site.ts'
 
 const CASE_STUDY = '/work/tesco-routing-platform'
 const PAGES = [
-  { path: '/', title: home.title, headline: home.hero.headline },
-  { path: CASE_STUDY, title: caseStudy.title, headline: caseStudy.headline },
+  { path: '/', title: home.title, description: home.description, headline: home.hero.headline },
+  { path: CASE_STUDY, title: caseStudy.title, description: caseStudy.description, headline: caseStudy.headline },
 ]
 // The ground colour of each theme, as the browser reports it.
 const GROUND = { light: 'rgb(246, 247, 244)', dark: 'rgb(14, 17, 19)' }
@@ -33,7 +34,7 @@ async function openWithoutErrors(page: Page, path: string) {
   return () => expect(errors).toEqual([])
 }
 
-for (const { path, title, headline } of PAGES) {
+for (const { path, title, description, headline } of PAGES) {
   for (const scheme of ['light', 'dark'] as const) {
     test(`${path} renders in the ${scheme} theme without errors`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme })
@@ -46,6 +47,17 @@ for (const { path, title, headline } of PAGES) {
       expectNoErrors()
     })
   }
+
+  test(`${path} describes itself to search engines and link previews`, async ({ page, request }) => {
+    await page.goto(path)
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', description)
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', site.url + path)
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', title)
+    const image = await page.locator('meta[property="og:image"]').getAttribute('content')
+    expect(image).toBe(site.url + site.socialImage.path)
+    const response = await request.get(site.socialImage.path)
+    expect(response.headers()['content-type']).toBe('image/png')
+  })
 
   test(`every link on ${path} to this site leads somewhere`, async ({ page, request }) => {
     await page.goto(path)
@@ -246,6 +258,38 @@ test('the theme control steps through the themes and the choice survives a reloa
   await toggle.click()
   await expect(toggle).toHaveAccessibleName('Theme: system')
   expect(await ground(page)).toBe(GROUND.light)
+})
+
+// The second differs from a real page only by a capital letter, which is enough for the host.
+for (const path of ['/no/such/road', '/work/Tesco-routing-platform']) {
+  test(`${path}, which has no page, answers 404 and offers the way back`, async ({ page }) => {
+    const errors: string[] = []
+    page.on('console', (message) => {
+      // The browser's own report of the 404 is expected.
+      if (message.type() === 'error' && message.location().url !== page.url()) errors.push(message.text())
+    })
+    page.on('pageerror', (error) => errors.push(error.message))
+
+    const response = await page.goto(path, { waitUntil: 'networkidle' })
+    expect(response?.status()).toBe(404)
+    await expect(page.getByRole('heading', { level: 1, name: site.notFound.headline })).toBeVisible()
+    await page.getByRole('link', { name: site.notFound.link.label }).click()
+    await expect(page.getByRole('heading', { level: 1, name: home.hero.headline })).toBeVisible()
+    expect(errors).toEqual([])
+  })
+}
+
+test('the host is told that every script and stylesheet of a page can be kept for good', async ({ page, request }) => {
+  await page.goto('/')
+  const files = await page
+    .locator('script[src], link[rel="stylesheet"], link[rel="modulepreload"], link[rel="preload"]')
+    .evaluateAll((elements) =>
+      // The ones added while the page runs carry the site's address too.
+      elements.map((element) => new URL((element.getAttribute('src') ?? element.getAttribute('href'))!, location.href).pathname),
+    )
+  expect(files.length).toBeGreaterThan(0)
+  const rules = (await (await request.get('/_headers')).text()).split('\n')
+  for (const file of files) expect(rules, file).toContain(file)
 })
 
 test('a link to a section of the other page lands on that section', async ({ page }) => {
