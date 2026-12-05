@@ -1,0 +1,4 @@
+# Every file under /assets has a hash of its contents in its name, so it never changes and
+# a browser may keep it for good. Without this the host has each one checked on every visit.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -31,11 +31,9 @@ export function RoutingDemo() {
         <MapFrame poster={<DemoPoster selected={selected} hidden={live} />} containerRef={containerRef} live={live} />
         {/* The live map carries its own credits. */}
         {!live && (
-          <A
-            target={demo.credit.target}
-            className="absolute right-0 bottom-0 inline-flex min-h-6 items-center bg-card/80 px-1.5 text-[11px] text-ink"
-          >
-            {demo.credit.label}
+          // Taller than it looks, so that a finger can find it.
+          <A target={demo.credit.target} className="absolute right-0 bottom-0 flex min-h-11 items-end text-[11px] text-ink">
+            <span className="bg-card/80 px-1.5 leading-6">{demo.credit.label}</span>
           </A>
         )}
       </div>

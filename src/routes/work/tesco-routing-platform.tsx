@@ -5,11 +5,11 @@ import { COLUMN } from '../../components/layout.ts'
 import { RoutingDemo } from '../../components/RoutingDemo.tsx'
 import { SiteHeader } from '../../components/SiteHeader.tsx'
 import { caseStudy } from '../../content/case-study.ts'
+import { CASE_STUDY } from '../../content/site.ts'
+import { pageHead } from '../-page-head.ts'
 
 export const Route = createFileRoute('/work/tesco-routing-platform')({
-  head: () => ({
-    meta: [{ title: caseStudy.title }, { name: 'description', content: caseStudy.description }],
-  }),
+  head: () => pageHead({ title: caseStudy.title, description: caseStudy.description, path: CASE_STUDY.to }),
   component: CaseStudy,
 })
 

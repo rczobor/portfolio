@@ -26,6 +26,12 @@ and saved in the repository, so the site never calls a routing service:
 - `node scripts/fetch-demo-routes.ts` saves the case study's two routes, one for each
   vehicle, in `src/content/demo-routes.json`.
 
+The picture shown where a link to the site is shared, `public/social.png`, is a photograph
+of the built home page with a card in place of its content. After a change to the headline
+or the look of the site, draw it again:
+
+    pnpm build && node scripts/draw-social-image.ts
+
 `pnpm lint`, `pnpm typecheck` and `pnpm test` are the quick checks, and `pnpm check` runs
 everything. `pnpm test:e2e` builds the site and tests the built files in Chromium, at phone
 and desktop sizes, answering the map's requests itself, so it needs no token and never
@@ -44,4 +50,9 @@ Cloudflare builds and deploys on every push to `main`.
 - Deploy command: `npx wrangler deploy`
 - Build variable: `VITE_MAPBOX_TOKEN`, a public token restricted to the site's addresses
 
-`pnpm build` writes the pages to `dist/client`, which is the only folder deployed.
+`pnpm build` writes the pages to `dist/client`, which is the only folder deployed. An
+address with no page gets `404.html`, and `public/_headers` lets browsers keep the files
+under `/assets` for good, since their names change whenever their contents do.
+
+The site's address is `site.url` in `src/content/site.ts`. Change it there if the site
+moves, because link previews and search engines are given addresses in full.

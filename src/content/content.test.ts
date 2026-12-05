@@ -6,6 +6,7 @@ import { site, type Target } from './site.ts'
 const targets: Target[] = [
   ...site.nav.map((link) => link.target),
   site.cv.target,
+  site.notFound.link.target,
   ...homeTargets,
   ...caseStudyTargets,
 ]
