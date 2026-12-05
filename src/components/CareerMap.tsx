@@ -30,6 +30,8 @@ export function CareerMap() {
           <MapFrame
             poster={
               <div
+                // A CSS background and not an <img>, so that the theme can choose the picture.
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
                 role="img"
                 aria-label={home.map.description}
                 // Once the live map covers the picture, only the map is announced.

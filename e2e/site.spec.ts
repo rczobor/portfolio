@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Page, type Response, test } from '@playwright/test'
 import { caseStudy } from '../src/content/case-study.ts'
 import { home, stops } from '../src/content/home.ts'
 import { site } from '../src/content/site.ts'
@@ -183,16 +183,16 @@ test.describe('the live map', () => {
 
   test('shows a picture of it in the theme in use, and downloads only that one', async ({ page, isMobile }) => {
     const shown = () => picture(page).evaluate((element) => getComputedStyle(element).backgroundImage)
-    const requested: string[] = []
-    page.on('request', (request) => requested.push(request.url()))
+    const pictures: Response[] = []
+    page.on('response', (response) => response.url().includes('career-poster') && pictures.push(response))
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('/', { waitUntil: 'networkidle' })
     // A phone's card is too narrow for every label, so its picture has only the selected one.
     const dark = isMobile ? /career-poster-dark-(?!wide-)/ : /career-poster-dark-wide-/
     expect(await shown()).toMatch(dark)
-    const pictures = requested.filter((url) => url.includes('career-poster'))
     expect(pictures).toHaveLength(1)
-    expect(pictures[0]).toMatch(dark)
+    expect(pictures[0].url()).toMatch(dark)
+    expect(pictures[0].ok()).toBe(true)
     // A theme chosen on the page wins over the system's.
     await page.evaluate(() => (document.documentElement.dataset.theme = 'light'))
     expect(await shown()).toContain('career-poster-light')
