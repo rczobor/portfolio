@@ -5,11 +5,10 @@ import { COLUMN } from '../components/layout.ts'
 import { SiteHeader } from '../components/SiteHeader.tsx'
 import { TopoBackground } from '../components/TopoBackground.tsx'
 import { home } from '../content/home.ts'
+import { pageHead } from './-page-head.ts'
 
 export const Route = createFileRoute('/')({
-  head: () => ({
-    meta: [{ title: home.title }, { name: 'description', content: home.description }],
-  }),
+  head: () => pageHead({ title: home.title, description: home.description, path: '/' }),
   component: Home,
 })
 

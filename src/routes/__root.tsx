@@ -1,12 +1,16 @@
 import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
+import { NotFound } from '../components/NotFound.tsx'
 import { applyStoredTheme } from '../components/ThemeToggle.tsx'
+import { home } from '../content/home.ts'
 import styles from '../styles.css?url'
 
 export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
+      // For a page with no title of its own, which is the 404 page.
+      { title: home.title },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       // Lets the browser paint the right background before the stylesheet arrives.
       { name: 'color-scheme', content: 'light dark' },
@@ -21,6 +25,8 @@ export const Route = createRootRoute({
     scripts: [{ children: applyStoredTheme }],
   }),
   component: Root,
+  // Also what the build saves as 404.html (see src/server.ts).
+  notFoundComponent: NotFound,
 })
 
 function Root() {

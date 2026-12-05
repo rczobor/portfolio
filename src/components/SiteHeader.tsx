@@ -2,7 +2,8 @@ import { site } from '../content/site.ts'
 import { A } from './A.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
 
-const LINK = 'inline-flex min-h-11 items-center text-[15px]'
+// The padding is there for fingers: without it the shortest link is narrower than 44 px.
+const LINK = 'inline-flex min-h-11 items-center px-2 text-[15px]'
 
 export function SiteHeader() {
   return (
@@ -11,7 +12,7 @@ export function SiteHeader() {
       <A target={{ to: '/' }} className="mr-auto inline-flex min-h-11 items-center text-lg font-bold no-underline">
         {site.name}
       </A>
-      <nav className="order-last flex w-full flex-wrap gap-x-7 sm:order-none sm:w-auto">
+      <nav className="order-last -mx-2 flex w-[calc(100%+1rem)] flex-wrap gap-x-3 sm:order-none sm:w-auto">
         {site.nav.map((link) => (
           <A key={link.label} target={link.target} className={`${LINK} no-underline`}>
             {link.label}
