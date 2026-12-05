@@ -39,6 +39,34 @@ export const caseStudy = {
       panel: { title: 'Selected road', limit: ['Max height', '3.8 m'], status: 'Edited · awaiting approval' },
     },
   },
+  demo: {
+    heading: 'Try the idea',
+    text: 'A toy version of the core behaviour: the same trip planned for two vehicles. Gubacsi híd in Budapest carries a 12-tonne limit, so the HGV is sent the long way round.',
+    description: 'Map of a trip in Budapest whose route changes with the vehicle',
+    /** Both ends as `[longitude, latitude]`: from Csepel to Pesterzsébet, across an arm of the Danube. */
+    trip: [
+      { label: 'A', point: [19.07, 47.4322] },
+      { label: 'B', point: [19.1008, 47.4318] },
+    ],
+    vehicleLabel: 'Vehicle',
+    /** The two plans differ in nothing but the weight. */
+    vehicles: [
+      { id: 'van', button: 'Van · 3.5 t', tonnes: 3.5 },
+      { id: 'hgv', button: 'HGV · 26 t', tonnes: 26 },
+    ],
+    /** The shortest way across. OpenStreetMap way 25827937, tagged `maxweight=12`. */
+    bridge: {
+      name: 'Gubacsi híd',
+      limit: '12 t',
+      line: [
+        [19.08734, 47.43602],
+        [19.08999, 47.43624],
+      ],
+    },
+    readouts: { distance: 'Distance', time: 'Drive time', allowed: 'Allowed', avoided: 'Avoided' },
+    /** The routes are OpenStreetMap data, which asks to be credited wherever they are shown. */
+    credit: { label: '© OpenStreetMap', target: { href: 'https://www.openstreetmap.org/copyright' } },
+  },
   decisions: {
     heading: 'Decisions',
     items: [
@@ -80,6 +108,7 @@ export const caseStudy = {
 /** Every link on the case study, for checks that none is malformed. */
 export const caseStudyTargets: Target[] = [
   caseStudy.back.target,
+  caseStudy.demo.credit.target,
   caseStudy.bug.link.target,
   ...caseStudy.footer.map((link) => link.target),
 ]

@@ -12,7 +12,7 @@
     "build": "tsc && vite build",
     "typecheck": "tsc",
     "lint": "oxlint",
-    "test": "vitest run --exclude 'e2e/**'",
+    "test": "vitest run --dir src",
     "test:e2e": "playwright test",
     "check": "pnpm lint && pnpm test && pnpm build && pnpm test:e2e"
   },
