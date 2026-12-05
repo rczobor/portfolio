@@ -18,12 +18,11 @@ export function RoutingDemo() {
   const { demo } = caseStudy
   const [selected, setSelected] = useState(plans[0].id)
 
-  const { containerRef, map, live } = useLiveMap(async () => {
-    const { startDemoMap } = await import('./demo-map.ts')
-    return (container, token, onReady) =>
-      startDemoMap(container, { token, selected, padding: container.clientWidth * MARGIN_SHARE, onReady })
-  })
-  // Also catches a vehicle chosen while the map was on its way.
+  const { containerRef, map, live } = useLiveMap(
+    () => import('./demo-map.ts'),
+    ({ startDemoMap }, container, token, onReady) =>
+      startDemoMap(container, { token, selected, padding: container.clientWidth * MARGIN_SHARE, onReady }),
+  )
   useEffect(() => map?.select(selected), [map, selected])
 
   return (

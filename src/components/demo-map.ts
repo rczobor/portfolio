@@ -17,7 +17,7 @@ const DOT = 'grid place-items-center rounded-full font-sans'
 
 /** Marks a place with something for the pointer to see. The read-outs say it in words. */
 function mark(point: Point, ...children: HTMLElement[]) {
-  const marker = element('div', 'flex flex-col items-center gap-1 opacity-100!')
+  const marker = element('div', 'flex flex-col items-center gap-1')
   marker.setAttribute('aria-hidden', 'true')
   marker.append(...children)
   return new Marker({ element: marker }).setLngLat([point[0], point[1]])

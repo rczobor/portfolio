@@ -8,21 +8,24 @@ const NEAR = '300px'
 /** Mapbox GL JS draws with WebGL 2 and nothing less. */
 const hasWebGL2 = () => Boolean(document.createElement('canvas').getContext('webgl2'))
 
-type Start<M> = (container: HTMLElement, token: string, onReady: () => void) => M | null
-
 /**
  * Loads a live map over its poster when the card is near the screen and the browser is
- * idle. `load` fetches the map's own chunk and returns the function that starts it. Without
- * a token or WebGL 2 nothing is fetched and the poster stays.
+ * idle. `load` fetches the map's own chunk, and `start` then starts the map with it, seeing
+ * the component's state as it is by then. Without a token or WebGL 2 nothing is fetched and
+ * the poster stays.
  *
  * Returns the ref for the map's container (see `MapFrame`), the running map, and whether
  * it has drawn itself and taken over from the poster.
  */
-export function useLiveMap<M extends { stop: () => void }>(load: () => Promise<Start<M>>) {
+export function useLiveMap<Chunk, M extends { stop: () => void }>(
+  load: () => Promise<Chunk>,
+  start: (chunk: Chunk, container: HTMLElement, token: string, onReady: () => void) => M | null,
+) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<M | null>(null)
   const [live, setLive] = useState(false)
-  const loadLatest = useEffectEvent(load)
+  const loadChunk = useEffectEvent(load)
+  const startMap = useEffectEvent(start)
 
   useEffect(() => {
     const container = containerRef.current
@@ -32,12 +35,12 @@ export function useLiveMap<M extends { stop: () => void }>(load: () => Promise<S
     let cancelIdle = () => {}
     let started: M | null = null
 
-    async function start() {
+    async function begin() {
       // Asked here, not sooner: creating a WebGL context is itself work for an idle moment.
       if (!hasWebGL2()) return
-      const startMap = await loadLatest()
+      const chunk = await loadChunk()
       if (unmounted || !container) return
-      started = startMap(container, token, () => setLive(true))
+      started = startMap(chunk, container, token, () => setLive(true))
       setMap(started)
     }
 
@@ -45,7 +48,7 @@ export function useLiveMap<M extends { stop: () => void }>(load: () => Promise<S
       ([entry]) => {
         if (!entry.isIntersecting) return
         near.disconnect()
-        cancelIdle = whenIdle(start)
+        cancelIdle = whenIdle(begin)
       },
       { rootMargin: NEAR },
     )

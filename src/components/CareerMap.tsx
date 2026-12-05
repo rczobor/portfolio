@@ -23,11 +23,11 @@ export function CareerMap() {
     setFirstLoad(false)
   }
 
-  const { containerRef, map, live } = useLiveMap(async () => {
-    const { startCareerMap } = await import('./career-map.ts')
-    return (container, token, onReady) => startCareerMap(container, { token, selected, onSelect: select, onReady })
-  })
-  // Also catches a stop chosen while the map was on its way.
+  const { containerRef, map, live } = useLiveMap(
+    () => import('./career-map.ts'),
+    ({ startCareerMap }, container, token, onReady) =>
+      startCareerMap(container, { token, selected, onSelect: select, onReady }),
+  )
   useEffect(() => map?.select(selected), [map, selected])
 
   return (

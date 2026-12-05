@@ -48,7 +48,7 @@ function cameraAt(index: number, container: HTMLElement) {
 /** A numbered dot with the stop's name and years beside it, as on the drawn map. */
 function createMarker(stop: Stop, index: number, onSelect: (index: number) => void) {
   // For the pointer only: the buttons under the map are the control everyone can use.
-  const marker = element('div', 'group flex cursor-pointer items-center gap-1.5 opacity-100! data-selected:z-10')
+  const marker = element('div', 'group flex cursor-pointer items-center gap-1.5 data-selected:z-10')
   marker.setAttribute('aria-hidden', 'true')
   const [name, years] = stop.marker
   const label = element(
