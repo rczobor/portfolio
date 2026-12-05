@@ -118,3 +118,77 @@ test('a link to a section of the other page lands on that section', async ({ pag
   await expect(page).toHaveURL(/\/#work$/)
   await expect(page.getByRole('heading', { name: home.work.label })).toBeInViewport()
 })
+
+test.describe('the background', () => {
+  type Counted = typeof globalThis & { backgroundDraws: number }
+
+  /** Counts the frames the background draws, by wrapping WebGL's draw call before the page loads. */
+  async function countDraws(page: Page) {
+    await page.addInitScript(() => {
+      const counted = globalThis as Counted
+      const draw = WebGLRenderingContext.prototype.drawArrays
+      counted.backgroundDraws = 0
+      WebGLRenderingContext.prototype.drawArrays = function (...args) {
+        counted.backgroundDraws++
+        draw.apply(this, args)
+      }
+    })
+    return () => page.evaluate(() => (globalThis as Counted).backgroundDraws)
+  }
+
+  /** How many frames are drawn over a short wait, once anything in flight has settled. */
+  async function drawnMeanwhile(page: Page, draws: () => Promise<number>) {
+    await page.waitForTimeout(300)
+    const before = await draws()
+    await page.waitForTimeout(300)
+    return (await draws()) - before
+  }
+
+  const background = (page: Page) => page.locator('canvas[data-ready]')
+
+  test('animates only while it is on screen and the tab is showing', async ({ page }) => {
+    const draws = await countDraws(page)
+    const expectNoErrors = await openWithoutErrors(page, '/')
+    await expect(background(page)).toBeVisible()
+    expect(await drawnMeanwhile(page, draws)).toBeGreaterThan(0)
+
+    await page.getByRole('heading', { name: home.contact.heading }).scrollIntoViewIfNeeded()
+    await expect(background(page)).not.toBeInViewport()
+    expect(await drawnMeanwhile(page, draws)).toBe(0)
+
+    await page.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded()
+    expect(await drawnMeanwhile(page, draws)).toBeGreaterThan(0)
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(await drawnMeanwhile(page, draws)).toBe(0)
+    expectNoErrors()
+  })
+
+  test('is one still frame for a visitor who prefers reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const draws = await countDraws(page)
+    const expectNoErrors = await openWithoutErrors(page, '/')
+    await expect(background(page)).toBeVisible()
+    expect(await draws()).toBeGreaterThan(0)
+
+    // Neither time nor the pointer redraws it.
+    await page.mouse.move(200, 300)
+    expect(await drawnMeanwhile(page, draws)).toBe(0)
+    expectNoErrors()
+  })
+
+  test('is simply absent without WebGL', async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null
+    })
+    const expectNoErrors = await openWithoutErrors(page, '/')
+    await expect(page.getByRole('heading', { level: 1, name: home.hero.headline })).toBeVisible()
+    // Long enough for the shader to have loaded and found nothing to draw on.
+    await page.waitForTimeout(500)
+    await expect(background(page)).toHaveCount(0)
+    expectNoErrors()
+  })
+})
