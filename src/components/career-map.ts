@@ -198,6 +198,8 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
 
   function show() {
     clearTimeout(firstMove)
+    // The map went away because it could not load, and the poster carries on without it.
+    if (stopped) return
     if (!loaded) {
       // Still hidden, so it can simply wait at the new stop.
       map.jumpTo(openingCamera())
