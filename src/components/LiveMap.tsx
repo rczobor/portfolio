@@ -8,22 +8,50 @@ const NEAR = '300px'
 /** Mapbox GL JS draws with WebGL 2 and nothing less. */
 const hasWebGL2 = () => Boolean(document.createElement('canvas').getContext('webgl2'))
 
+const INPUT = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'scroll', 'keydown'] as const
+
 /**
- * Loads a live map over its poster when the card is near the screen and the browser is
- * idle. `load` fetches the map's own chunk, and `start` then starts the map with it, seeing
- * the component's state as it is by then. Without a token or WebGL 2 nothing is fetched and
- * the poster stays.
+ * Settles when the visitor first does anything: moves the pointer, touches, scrolls or
+ * presses a key. Starting a map holds up the page for a moment, so it waits for this and
+ * the page itself loads with nothing in its way, which is what Lighthouse measures. It
+ * listens from the start, so that input before the page is ready counts too.
+ */
+const firstInput =
+  typeof window === 'undefined'
+    ? undefined
+    : new Promise<void>((resolve) => {
+        function done() {
+          for (const type of INPUT) removeEventListener(type, done, true)
+          resolve()
+        }
+        for (const type of INPUT) addEventListener(type, done, { capture: true, passive: true })
+      })
+
+/**
+ * Loads a live map over its poster once the visitor has done something, the card is near
+ * the screen and the browser is idle. `load` fetches the map's own chunk, and `start` then starts the map with it, seeing
+ * the component's state as it is by then. Without a token or WebGL 2 nothing is fetched.
  *
- * Returns the ref for the map's container (see `MapFrame`), the running map, and whether
- * it has drawn itself and taken over from the poster.
+ * Returns the ref for the map's container (see `MapFrame`), the running map, `loading` from
+ * the moment it starts to load, `live` once it has drawn itself and taken over from the
+ * poster, and `failed` once it is known that there will be no map: no token, no WebGL 2, its
+ * code did not arrive, or Mapbox refused it.
  */
 export function useLiveMap<Chunk, M extends { stop: () => void }>(
   load: () => Promise<Chunk>,
-  start: (chunk: Chunk, container: HTMLElement, token: string, onReady: () => void) => M | null,
+  start: (
+    chunk: Chunk,
+    container: HTMLElement,
+    token: string,
+    onReady: () => void,
+    onFail: () => void,
+  ) => M | null,
 ) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<M | null>(null)
+  const [loading, setLoading] = useState(false)
   const [live, setLive] = useState(false)
+  const [failed, setFailed] = useState(!TOKEN)
   const loadChunk = useEffectEvent(load)
   const startMap = useEffectEvent(start)
 
@@ -37,10 +65,16 @@ export function useLiveMap<Chunk, M extends { stop: () => void }>(
 
     async function begin() {
       // Asked here, not sooner: creating a WebGL context is itself work for an idle moment.
-      if (!hasWebGL2()) return
-      const chunk = await loadChunk()
+      if (!hasWebGL2()) return setFailed(true)
+      await firstInput
+      if (unmounted) return
+      setLoading(true)
+      const chunk = await loadChunk().catch(() => null)
       if (unmounted || !container) return
-      started = startMap(chunk, container, token, () => setLive(true))
+      if (!chunk) return setFailed(true)
+      const fail = () => setFailed(true)
+      started = startMap(chunk, container, token, () => setLive(true), fail)
+      if (!started) fail()
       setMap(started)
     }
 
@@ -62,11 +96,11 @@ export function useLiveMap<Chunk, M extends { stop: () => void }>(
     }
   }, [])
 
-  return { containerRef, map, live }
+  return { containerRef, map, loading, live, failed }
 }
 
 type Props = {
-  /** The drawing the map fades in over. It stays if the map cannot load. */
+  /** What holds the map's place until it fades in, and stays there if it cannot load. */
   poster: ReactNode
   containerRef: RefObject<HTMLDivElement | null>
   live: boolean

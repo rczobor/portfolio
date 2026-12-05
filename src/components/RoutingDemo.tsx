@@ -12,7 +12,7 @@ import { MapFrame, useLiveMap } from './LiveMap.tsx'
  * nothing is worked out here. Without JavaScript the buttons hide and both vehicles'
  * read-outs are listed.
  *
- * The map starts as a drawing and the live map loads over it, as in the hero.
+ * The map starts as a drawing and the live map loads over it.
  */
 export function RoutingDemo() {
   const { demo } = caseStudy

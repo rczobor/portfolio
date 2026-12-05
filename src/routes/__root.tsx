@@ -9,13 +9,12 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
-      // For a page with no title of its own, which is the 404 page.
+      // For a page with none of its own, which is the 404 page. A page's own replace them.
       { title: home.title },
+      { name: 'description', content: home.description },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       // Lets the browser paint the right background before the stylesheet arrives.
       { name: 'color-scheme', content: 'light dark' },
-      // The site is unfinished. Remove this when it is ready to be found.
-      { name: 'robots', content: 'noindex' },
     ],
     links: [
       { rel: 'stylesheet', href: styles },
