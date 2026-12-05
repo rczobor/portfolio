@@ -1,14 +1,114 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { A } from '../components/A.tsx'
+import { CareerMap } from '../components/CareerMap.tsx'
+import { COLUMN } from '../components/layout.ts'
+import { SiteHeader } from '../components/SiteHeader.tsx'
+import { home } from '../content/home.ts'
 
 export const Route = createFileRoute('/')({
-  head: () => ({ meta: [{ title: 'Róbert Czobor | Senior Frontend Engineer' }] }),
+  head: () => ({
+    meta: [{ title: home.title }, { name: 'description', content: home.description }],
+  }),
   component: Home,
 })
 
+const BUTTON = 'inline-flex min-h-12 items-center px-[22px] text-[15px] font-semibold no-underline'
+const SECTION_LABEL = 'label border-b border-ink pb-4'
+const ROW_LINK = 'inline-flex min-h-11 items-center text-[15px] font-semibold'
+
 function Home() {
+  const { hero, work, projects, contact } = home
   return (
-    <main>
-      <h1>Róbert Czobor</h1>
-    </main>
+    <>
+      <div className={COLUMN}>
+        <SiteHeader />
+      </div>
+
+      <main id="main" className={COLUMN}>
+        <section className="flex flex-wrap items-start gap-14 pt-[72px] pb-20">
+          <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-6">
+            <p className="label text-muted">{hero.label}</p>
+            <h1 className="text-[clamp(2.2rem,4.4vw,3.4rem)] leading-[1.06] font-bold tracking-[-0.02em]">
+              {hero.headline}
+            </h1>
+            <p className="text-lg leading-[1.55] text-ink-2">{hero.paragraph}</p>
+            <div className="mt-2 flex flex-wrap gap-3">
+              <A
+                target={hero.primary.target}
+                className={`${BUTTON} bg-accent text-on-accent hover:bg-ink hover:text-ground`}
+              >
+                {hero.primary.label}
+              </A>
+              <A target={hero.secondary.target} className={`${BUTTON} border border-ink hover:border-accent`}>
+                {hero.secondary.label}
+              </A>
+            </div>
+          </div>
+          <div className="min-w-0 flex-[1.5_1_520px]">
+            <CareerMap />
+          </div>
+        </section>
+
+        <section id="work" className="pb-[88px]">
+          <h2 className={SECTION_LABEL}>{work.label}</h2>
+          {work.items.map((item) => (
+            <article
+              key={item.number}
+              className="grid gap-x-8 gap-y-3 border-b border-rule py-7 lg:grid-cols-[48px_minmax(0,1fr)_minmax(0,1.5fr)_7rem]"
+            >
+              <p className="pt-1.5 font-mono text-sm font-medium text-muted">{item.number}</p>
+              <div>
+                <h3 className="mb-1.5 text-[26px] leading-tight font-bold tracking-[-0.01em]">{item.title}</h3>
+                <p className="text-[15px] text-muted">{item.role}</p>
+              </div>
+              <p className="leading-[1.55]">{item.text}</p>
+              <A target={item.link.target} className={`${ROW_LINK} self-start justify-self-start lg:justify-self-end`}>
+                {item.link.label}
+              </A>
+            </article>
+          ))}
+        </section>
+
+        <section id="projects" className="pb-[88px]">
+          <h2 className={SECTION_LABEL}>{projects.label}</h2>
+          <div className="flex flex-wrap gap-6 pt-7">
+            {projects.items.map((item) => (
+              <article
+                key={item.title}
+                className="flex min-w-0 flex-[1_1_280px] flex-col gap-3 border border-rule bg-card p-6"
+              >
+                <h3 className="text-xl font-bold">{item.title}</h3>
+                <p className="text-[15px] leading-[1.55]">{item.text}</p>
+                <p className="font-mono text-xs text-muted">{item.stack}</p>
+                <A target={item.link.target} className={`${ROW_LINK} mt-auto self-start`}>
+                  {item.link.label}
+                </A>
+              </article>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      <footer id="contact" className={COLUMN}>
+        <div className="flex flex-wrap justify-between gap-8 border-t border-ink pt-12 pb-16">
+          <div className="min-w-0 flex-[1_1_320px]">
+            <h2 className="mb-1 text-[32px] font-bold tracking-[-0.01em]">{contact.heading}</h2>
+            <a href={`mailto:${contact.email}`} className="inline-flex min-h-11 items-center text-lg">
+              {contact.email}
+            </a>
+          </div>
+          <ul className="flex flex-col">
+            {contact.links.map((link) => (
+              <li key={link.label}>
+                <A target={link.target} className="inline-flex min-h-11 items-center">
+                  {link.label}
+                </A>
+              </li>
+            ))}
+          </ul>
+          <p className="font-mono text-[13px] leading-[1.7] text-muted">{contact.smallPrint}</p>
+        </div>
+      </footer>
+    </>
   )
 }

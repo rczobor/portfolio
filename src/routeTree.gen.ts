@@ -10,33 +10,44 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as WorkTescoRoutingPlatformRouteImport } from './routes/work/tesco-routing-platform'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkTescoRoutingPlatformRoute =
+  WorkTescoRoutingPlatformRouteImport.update({
+    id: '/work/tesco-routing-platform',
+    path: '/work/tesco-routing-platform',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/work/tesco-routing-platform': typeof WorkTescoRoutingPlatformRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/work/tesco-routing-platform': typeof WorkTescoRoutingPlatformRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/work/tesco-routing-platform': typeof WorkTescoRoutingPlatformRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/work/tesco-routing-platform'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/work/tesco-routing-platform'
+  id: '__root__' | '/' | '/work/tesco-routing-platform'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  WorkTescoRoutingPlatformRoute: typeof WorkTescoRoutingPlatformRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +59,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/work/tesco-routing-platform': {
+      id: '/work/tesco-routing-platform'
+      path: '/work/tesco-routing-platform'
+      fullPath: '/work/tesco-routing-platform'
+      preLoaderRoute: typeof WorkTescoRoutingPlatformRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  WorkTescoRoutingPlatformRoute: WorkTescoRoutingPlatformRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
