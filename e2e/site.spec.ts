@@ -59,6 +59,15 @@ for (const { path, title, description, headline } of PAGES) {
     expect(response.headers()['content-type']).toBe('image/png')
   })
 
+  test(`${path} has its icons`, async ({ page, request }) => {
+    await page.goto(path)
+    const icons = await page
+      .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href')!))
+    expect(icons).toHaveLength(3)
+    for (const icon of icons) expect((await request.get(icon)).status(), icon).toBe(200)
+  })
+
   test(`every link on ${path} to this site leads somewhere`, async ({ page, request }) => {
     await page.goto(path)
     const links = await page
