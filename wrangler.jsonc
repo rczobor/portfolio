@@ -1,0 +1,12 @@
+// Cloudflare Workers, serving only the prerendered static files (no server code).
+{
+  "$schema": "https://unpkg.com/wrangler@latest/config-schema.json",
+  // Must match the Worker's name in the Cloudflare dashboard.
+  "name": "portfolio",
+  "compatibility_date": "2026-12-05",
+  "assets": {
+    "directory": "./dist/client",
+    // An unknown address answers 404 with the nearest 404.html, or an empty body without one.
+    "not_found_handling": "404-page"
+  }
+}

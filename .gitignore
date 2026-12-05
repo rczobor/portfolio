@@ -1,0 +1,11 @@
+node_modules
+dist
+.tanstack
+.wrangler
+test-results
+playwright-report
+*.log
+*.local
+.env
+.env.*
+.DS_Store

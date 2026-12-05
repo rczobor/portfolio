@@ -1,0 +1,19 @@
+import { defineConfig, devices } from '@playwright/test'
+
+// Not `vite preview`'s usual port, so a preview left running is never tested by mistake.
+const URL = 'http://localhost:4174'
+
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  use: { baseURL: URL, trace: 'retain-on-failure' },
+  projects: [
+    { name: 'desktop', use: devices['Desktop Chrome'] },
+    { name: 'phone', use: devices['Pixel 7'] },
+  ],
+  webServer: {
+    command: `pnpm build && pnpm exec vite preview --config e2e/static-server.config.ts --port 4174 --strictPort`,
+    url: URL,
+  },
+})
