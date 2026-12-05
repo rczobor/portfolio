@@ -32,7 +32,7 @@ function Home() {
         <section className={`${COLUMN} flex w-full flex-wrap items-start gap-14 pt-[72px] pb-20`}>
           <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-6">
             <p className="label text-muted">{hero.label}</p>
-            <h1 className="text-[clamp(2.2rem,4.4vw,3.4rem)] leading-[1.06] font-bold tracking-[-0.02em]">
+            <h1 className="text-[clamp(2.2rem,4.4vw,3.4rem)] leading-[1.06] font-bold tracking-[-0.02em] text-balance">
               {hero.headline}
             </h1>
             <p className="text-lg leading-[1.55] text-ink-2">{hero.paragraph}</p>
