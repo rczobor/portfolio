@@ -127,7 +127,8 @@ export const home = {
       { label: 'GitHub', target: { href: 'https://github.com/rczobor' } },
       { label: 'Download CV (PDF)', target: CV },
     ] satisfies TextLink[],
-    smallPrint: 'Budapest, Hungary · 47.4979° N, 19.0402° E',
+    // No-break spaces keep the coordinates whole on a narrow screen.
+    smallPrint: 'Budapest, Hungary · 47.4979°\u00a0N,\u00a019.0402°\u00a0E',
   },
 }
 
