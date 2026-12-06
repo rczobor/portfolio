@@ -4,6 +4,8 @@ export type Stop = {
   id: string
   /** Text of the button that selects this stop. */
   button: string
+  /** Name and years, shown beside the stop on the map where the key is not on it. */
+  marker: [name: string, years: string]
   title: string
   years: string
   /** Left out where the page already says it nearby. */
@@ -20,6 +22,7 @@ export const stops: Stop[] = [
   {
     id: 'ge-healthcare',
     button: '2016 · GE Healthcare',
+    marker: ['GE Healthcare', '2016–2019'],
     title: 'GE Healthcare · Software Engineer (Frontend)',
     years: '2016–2019',
     text: "Joined as an intern and stayed three years, rebuilding the field engineers' service app to work offline.",
@@ -29,6 +32,7 @@ export const stops: Stop[] = [
   {
     id: 'blackrock',
     button: '2019 · BlackRock',
+    marker: ['BlackRock', '2019–2023'],
     title: 'BlackRock · Associate to Vice President',
     years: '2019–2023',
     text: 'Led rewrites of public iShares tools, made the case for React and managed a small team.',
@@ -38,6 +42,7 @@ export const stops: Stop[] = [
   {
     id: 'tesco',
     button: '2023 · Tesco',
+    marker: ['Tesco', '2023–now'],
     title: 'Tesco Technology · Lead UI engineer',
     years: '2023–present',
     link: { label: 'Read the case study →', target: CASE_STUDY },

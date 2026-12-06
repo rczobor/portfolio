@@ -145,7 +145,8 @@ test('choosing a stop shows that stop and only that stop', async ({ page }) => {
   await page.getByRole('button', { name: first.button }).click()
   await expect(page.getByRole('button', { name: first.button })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText(first.title)).toBeVisible()
-  await expect(page.getByText(first.years)).toBeVisible()
+  // In the key: the stop's label on the map has its years too.
+  await expect(page.getByRole('listitem').filter({ hasText: first.title }).getByText(first.years)).toBeVisible()
   await expect(page.getByText(last.title)).toBeHidden()
 })
 
@@ -166,8 +167,10 @@ test.describe('the live map', () => {
 
   async function expectSelectorToWork(page: Page) {
     await button(page, first).click()
-    await expect(page.getByText(first.title)).toBeVisible()
-    await expect(page.getByText(first.years)).toBeVisible()
+    // In the key: the stop's label on the map has its years too.
+    const details = page.getByRole('listitem').filter({ hasText: first.title })
+    await expect(details).toBeVisible()
+    await expect(details.getByText(first.years)).toBeVisible()
   }
 
   test('waits for the visitor before it downloads anything', async ({ page }) => {
@@ -262,10 +265,15 @@ test.describe('the live map', () => {
     const map = await liveMap(page).boundingBox()
     const dot = await liveMap(page).getByText(String(index + 1), { exact: true }).boundingBox()
     if (!map || !dot) throw new Error('The map or the dot is not on screen.')
-    const left = await liveMap(page)
+    // The middle of the room the page's boxes leave, and close to a stop, of what more is kept clear.
+    const { left, right } = await liveMap(page)
       .locator('.mapboxgl-map')
-      .evaluate((container) => Number.parseFloat(getComputedStyle(container).getPropertyValue('--close-left')))
-    return Math.abs(dot.x + dot.width / 2 - (map.x + (map.width + (close ? left : 0)) / 2)) / map.width
+      .evaluate((container, close) => {
+        const style = getComputedStyle(container)
+        const inset = (name: string) => Number.parseFloat(style.getPropertyValue(name)) || 0
+        return { left: inset('--map-left') + (close ? inset('--close-left') : 0), right: inset('--map-right') }
+      }, close)
+    return Math.abs(dot.x + dot.width / 2 - (map.x + (left + map.width - right) / 2)) / map.width
   }
 
   test('moves to a chosen stop, the one already chosen too', async ({ page }) => {

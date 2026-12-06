@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { A } from '../components/A.tsx'
 import { CareerSheet } from '../components/CareerMap.tsx'
 import { ContactFooter } from '../components/ContactFooter.tsx'
-import { DATA, GO, SECTION, SECTION_TITLE, TEXT, TITLE, TITLE_BOX } from '../components/layout.ts'
+import { BELOW_MAP, DATA, GO, ON_MAP, SECTION, SECTION_TITLE, TEXT, TITLE, TITLE_BOX } from '../components/layout.ts'
 import { SiteHeader } from '../components/SiteHeader.tsx'
 import { home } from '../content/home.ts'
 import { pageHead } from './-page-head.ts'
@@ -24,18 +24,22 @@ function Home() {
       <main id="main">
         <CareerSheet>
           <div className={`${TITLE_BOX} gap-[18px] wide:gap-5`}>
-            <h1 className={`${TITLE} text-[33px] leading-[1.04] text-balance wide:text-[47px] wide:leading-[1.03]`}>
-              {hero.headline}
-            </h1>
-            <p className={`${DATA} wide:text-lg`}>{hero.label}</p>
-            <p className="max-w-[38rem] text-lg leading-normal">{hero.paragraph}</p>
-            <div className="flex flex-wrap gap-2.5">
-              <A target={hero.primary.target} className={`${BUTTON} bg-accent text-on-accent`}>
-                {hero.primary.label}
-              </A>
-              <A target={hero.secondary.target} className={`${BUTTON} border-2 border-ink`}>
-                {hero.secondary.label}
-              </A>
+            <div className={`${ON_MAP} flex flex-col gap-3 sm:gap-[18px] wide:gap-5`}>
+              <h1 className={`${TITLE} text-[33px] leading-[1.04] text-balance wide:text-[47px] wide:leading-[1.03]`}>
+                {hero.headline}
+              </h1>
+              <p className={`${DATA} wide:text-lg`}>{hero.label}</p>
+            </div>
+            <div className={`${BELOW_MAP} flex flex-col gap-[18px] wide:gap-5`}>
+              <p className="max-w-[38rem] text-lg leading-normal">{hero.paragraph}</p>
+              <div className="flex flex-wrap gap-2.5">
+                <A target={hero.primary.target} className={`${BUTTON} bg-accent text-on-accent`}>
+                  {hero.primary.label}
+                </A>
+                <A target={hero.secondary.target} className={`${BUTTON} border-2 border-ink`}>
+                  {hero.secondary.label}
+                </A>
+              </div>
             </div>
           </div>
         </CareerSheet>

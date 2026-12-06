@@ -1,7 +1,7 @@
 // Draws the hero map's posters in src/assets: pictures of the live map's opening view, which
 // the page shows until the map fades in over them, and keeps if it cannot load. There is one
-// for each theme, at the map's size on a phone and on a desktop: the map on a phone is too
-// narrow to label every stop, so it labels only the selected one there.
+// for each theme and each shape the map takes: the first screen of a phone, a band across
+// the top of a tablet, and the whole window of a desktop (see Sheet.tsx).
 //
 // The pictures come from the built site, which must have the real Mapbox token. The token
 // answers only on localhost, so the pages are opened there. Run it again when the stops, the
@@ -18,10 +18,14 @@ const BUILT = join(import.meta.dirname, '../dist/client')
 const OUTPUT = join(import.meta.dirname, '../src/assets')
 // Requests to this address are answered from the built files, and all others go out.
 const ORIGIN = 'http://localhost:4173'
-// The screens the map is drawn on: a common phone's and a common desktop's.
+// The screens the map is drawn on: a common phone's, a tablet's and a common desktop's. The
+// phone's is tall enough for its map to be as tall as it gets. `scale` is how many pixels of
+// the picture go to one of the screen: fewer on the desktop, where the picture is largest
+// and has no label to keep sharp.
 const SCREENS = [
-  { suffix: '', viewport: { width: 412, height: 1200 } },
-  { suffix: '-wide', viewport: { width: 1280, height: 900 } },
+  { suffix: '', viewport: { width: 390, height: 844 }, scale: 2 },
+  { suffix: '-band', viewport: { width: 900, height: 1200 }, scale: 2 },
+  { suffix: '-wide', viewport: { width: 1440, height: 900 }, scale: 1.5 },
 ]
 const THEMES = ['light', 'dark'] as const
 /** WebP quality, from 0 to 1. */
@@ -31,10 +35,10 @@ if (!existsSync(join(BUILT, 'index.html'))) throw new Error('Nothing is built. R
 
 const browser = await chromium.launch()
 for (const theme of THEMES) {
-  for (const { suffix, viewport } of SCREENS) {
+  for (const { suffix, viewport, scale } of SCREENS) {
     const page = await browser.newPage({
       viewport,
-      deviceScaleFactor: 2,
+      deviceScaleFactor: scale,
       colorScheme: theme,
       // The map shows at once, with no fade.
       reducedMotion: 'reduce',
@@ -52,6 +56,12 @@ for (const theme of THEMES) {
       throw new Error('The map did not load. Is the site built with the real token?', { cause: error })
     })
     await page.evaluate(() => document.fonts.ready)
+    // Only the map is in the picture: the page's boxes lie over it, but not at the same
+    // places on every screen. And the page says the picture's credit in words of its own, as
+    // links (see `MapCredit`).
+    await page.addStyleTag({
+      content: 'header, main > div:first-child > :not(:first-child), .mapboxgl-ctrl-attrib { visibility: hidden }',
+    })
     const png = await map.screenshot()
     const webp = await page.evaluate(
       async ({ png, quality }) => {

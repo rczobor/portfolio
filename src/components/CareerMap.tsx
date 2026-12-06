@@ -1,7 +1,7 @@
 import { type ReactNode, useRef, useState } from 'react'
 import { home, stops } from '../content/home.ts'
 import { A } from './A.tsx'
-import { BAND_INSETS, BOX, CHOICE, DATA, GO, TEXT, TITLE } from './layout.ts'
+import { BOX, CHOICE, DATA, GO, MAP_ROOM, TEXT, TITLE } from './layout.ts'
 import { MapFrame, useLiveMap } from './LiveMap.tsx'
 import { MapCredit, Sheet } from './Sheet.tsx'
 
@@ -34,8 +34,10 @@ export function CareerSheet({ children }: { children: ReactNode }) {
 
   return (
     <Sheet
-      // Close to a stop, the map also keeps clear of the title box and of the key.
-      className={`${BAND_INSETS} wide:[--close-bottom:360px] wide:[--close-left:calc(var(--box)_+_80px)]`}
+      // The map keeps clear of the boxes: of the title box on the left of a wide screen and
+      // of half the key on its right, which the route then ends above, and close to a stop,
+      // of the whole key. Elsewhere it leaves room on the right for a stop's label.
+      className={`${MAP_ROOM} [--map-foot:214px] [--map-left:12px] [--map-right:116px] wide:[--close-bottom:360px] wide:[--close-left:40px] wide:[--map-left:calc(var(--box)_+_40px)] wide:[--map-right:220px]`}
       map={
         <MapFrame
           poster={<CareerPicture hidden={live}>{loading && !live && !failed && <Loading />}</CareerPicture>}
@@ -46,7 +48,7 @@ export function CareerSheet({ children }: { children: ReactNode }) {
     >
       {children}
       <div
-        className={`${BOX} flex flex-col px-[26px] pt-10 wide:col-start-2 wide:row-span-2 wide:row-start-1 wide:w-[min(400px,100%)] wide:self-end wide:justify-self-end wide:p-0`}
+        className={`${BOX} flex flex-col px-[26px] pt-9 wide:col-start-2 wide:row-span-2 wide:row-start-1 wide:w-[min(400px,100%)] wide:self-end wide:justify-self-end wide:p-0`}
       >
         <p className={`${DATA} pb-3.5 wide:order-last wide:border-t wide:border-ink wide:px-4 wide:py-3 wide:text-base`}>
           {home.map.caption}

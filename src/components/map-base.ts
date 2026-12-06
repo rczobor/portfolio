@@ -12,25 +12,33 @@
 //     shaders of their own, are off, and a map's own layers go in as soon as the style does.
 // Measure before changing any of it: `map.painter.context._compileStats` lists every stall.
 
-import { Map as MapboxMap, type MapOptions } from 'mapbox-gl/esm'
+import { AttributionControl, Map as MapboxMap, type MapOptions } from 'mapbox-gl/esm'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import type { Point } from '../content/geo.ts'
 
 // The map is grey, so that the route is the one colour on it. The site's own places are the
-// only points of interest, so the base map keeps its shops, stations and trees out of the way. Landmark models go because the first one to come into
-// view would freeze the page (see the top).
+// only points of interest, so the base map keeps its shops, stations and trees out of the
+// way. So do the names of districts, which the style sets larger than the page's own text:
+// the names of streets stay, small and pale. Landmark models go because the first one to
+// come into view would freeze the page (see the top).
 const BASEMAP = {
   theme: 'monochrome',
+  showPlaceLabels: false,
+  colorRoadLabels: 'hsla(0, 0%, 25%, 0.75)',
   showPointOfInterestLabels: false,
   showTransitLabels: false,
   show3dTrees: false,
   show3dLandmarks: false,
 }
 
-/** Far enough around the city to explore, not so far as to get lost. */
+/**
+ * Far enough around the city to explore, not so far as to get lost. Mapbox shows nothing
+ * beyond it, so it also has to hold all of a tall map's opening view: the demo's trip is in
+ * the south of the city, and a nearer limit there pushed a phone's view of it northwards.
+ */
 const BUDAPEST: [[number, number], [number, number]] = [
-  [18.9, 47.42],
-  [19.25, 47.66],
+  [18.82, 47.32],
+  [19.32, 47.68],
 ]
 
 export const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -58,7 +66,7 @@ type Options = {
   /** The opening camera, and any of Mapbox's options particular to this map. */
   view: Partial<MapOptions>
   /** Settings of the base map that differ from the site's usual ones. */
-  basemap?: Record<string, boolean>
+  basemap?: Record<string, boolean | string>
   /** The style has arrived: the moment to add this map's own layers (see the top). */
   onStyle: (map: MapboxMap) => void
   /** The map is ready or the theme has changed: colour this map's own layers. */
@@ -98,12 +106,17 @@ export function startMap(container: HTMLElement, options: Options): LiveMap | nu
       // The site has no analytics, the map's own included.
       performanceMetricsCollection: false,
       locale: { 'Map.Title': options.title },
+      // Mapbox's credit, added below.
+      attributionControl: false,
       ...options.view,
     })
   } catch {
     // No WebGL 2.
     return null
   }
+  // The credit is always in words, which Mapbox asks of a picture of its map. On a small map
+  // it would otherwise fold behind a button, and change as the map took over from its picture.
+  map.addControl(new AttributionControl({ compact: false }))
 
   let phase: ReturnType<LiveMap['phase']> = 'loading'
 

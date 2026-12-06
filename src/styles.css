@@ -146,22 +146,28 @@
 
   /*
    * The hero map's poster: a picture of the live map's opening view, drawn by
-   * scripts/draw-map-posters.ts. One for each theme, and one for a map narrow enough that
-   * it labels only the selected stop. Only the picture shown is downloaded.
+   * scripts/draw-map-posters.ts. One for each theme and each shape the map takes (see
+   * Sheet.tsx): the first screen of a phone, a band, and a whole wide window. Only the
+   * picture shown is downloaded.
    */
   .career-poster {
     --light: url('./assets/career-poster-light.webp');
     --dark: url('./assets/career-poster-dark.webp');
     background-image: var(--light);
     background-size: cover;
-    /* A narrow band cuts the picture's sides, and the stops sit left of its middle. */
-    background-position: 40% 50%;
+    background-position: center;
   }
-  @container (width >= 28rem) {
+  /* As Tailwind's `sm`, and then as `wide` above. */
+  @media (width >= 40rem) {
+    .career-poster {
+      --light: url('./assets/career-poster-light-band.webp');
+      --dark: url('./assets/career-poster-dark-band.webp');
+    }
+  }
+  @media (min-width: 75rem) and (min-aspect-ratio: 5/4) {
     .career-poster {
       --light: url('./assets/career-poster-light-wide.webp');
       --dark: url('./assets/career-poster-dark-wide.webp');
-      background-position: center;
     }
   }
   :root[data-theme='dark'] .career-poster {
@@ -174,27 +180,41 @@
   }
 
   /*
-   * Mapbox's logo and credit stay clear of the box that overlaps the bottom of the map.
-   * Important, because Mapbox's own stylesheet is not in a layer and would otherwise win.
+   * Mapbox's logo and credit stay clear of the boxes that lie over the map. The hero map's
+   * route starts in the bottom left corner of its room, so where a box is at hand there, the
+   * logo goes under the header instead. Important, because Mapbox's own stylesheet is not
+   * in a layer and would otherwise win.
    */
-  .mapboxgl-ctrl-bottom-left,
+  .mapboxgl-ctrl-bottom-left {
+    top: var(--map-top);
+    bottom: auto !important;
+  }
   .mapboxgl-ctrl-bottom-right {
     bottom: var(--map-bottom) !important;
   }
-  /*
-   * The credit stays clear of the logo in the other corner, which ends 94 px from the left
-   * edge. On a narrow map it takes two lines, or more, the breaks between its links.
-   */
-  .mapboxgl-ctrl-bottom-right {
-    max-width: calc(100% - 104px);
+  @media (min-width: 75rem) and (min-aspect-ratio: 5/4) {
+    .mapboxgl-ctrl-bottom-left {
+      top: auto;
+      bottom: var(--map-bottom) !important;
+    }
+    /* The credit stays clear of the logo, which ends 94 px from the left edge. */
+    .mapboxgl-ctrl-bottom-right {
+      max-width: calc(100% - 104px);
+    }
   }
+  /* Where the credit takes two lines, they break between its links. */
   .mapboxgl-ctrl-attrib a {
     white-space: nowrap;
   }
-  @container (width < 28rem) {
-    .mapbox-improve-map {
-      display: block;
-    }
+  /*
+   * In the page's colours, as the credit of a picture of the map is (see `MapCredit`).
+   * Important for the same reason as above.
+   */
+  .mapboxgl-ctrl.mapboxgl-ctrl-attrib {
+    background-color: color-mix(in srgb, var(--color-ground) 80%, transparent) !important;
+  }
+  .mapboxgl-ctrl-attrib a {
+    color: var(--color-ink) !important;
   }
 
   /* The live map clips whatever lies outside it, so its focus ring sits inside the edge. */

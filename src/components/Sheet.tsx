@@ -17,18 +17,27 @@ type Props = {
  * The top of a page, laid out as a sheet map: the map runs to the edges, and the page's
  * boxes sit on it, as the title and the key do on a printed sheet.
  *
- * On a phone the map is a band across the top, with the header lying over it (see
- * SiteHeader.tsx), and the rest follows on the sheet below. On a wide screen the map fills
- * the window, and the boxes take their places in a grid over it: the first column is `--box`
- * wide, and the second is the rest.
+ * On a wide screen the map fills the window, and the boxes take their places in a grid over
+ * it: the first column is `--box` wide, and the second is the rest.
+ *
+ * On a phone the map is the first screen. The header lies over its head (see
+ * SiteHeader.tsx) and one box of the page over its foot (see `ON_MAP` in layout.ts): the
+ * first row is the map's own room, `--map-room` tall, the second is that box, and the map
+ * runs behind both. The rest follows on the sheet below.
+ *
+ * On a screen between the two the map is a band across the top, under the header.
  */
 export function Sheet({ map, band = 'h-[min(50vw_+_93px,428px,85svh)]', className = '', children }: Props) {
   return (
     <div
-      className={`relative grid grid-cols-[minmax(0,1fr)] wide:min-h-[max(100svh,50vw)] wide:grid-cols-[var(--box)_minmax(0,1fr)] wide:grid-rows-[auto_1fr] wide:p-10 wide:pb-14 ${className}`}
+      className={`relative grid grid-cols-[minmax(0,1fr)] max-sm:grid-rows-[var(--map-room)_auto] wide:min-h-[max(100svh,50vw)] wide:grid-cols-[var(--box)_minmax(0,1fr)] wide:grid-rows-[auto_1fr] wide:p-10 wide:pb-14 ${className}`}
     >
-      {/* The picture's size decides which picture it is, and which stops the map labels. */}
-      <div className={`map-ground @container wide:absolute wide:inset-0 wide:h-auto ${band}`}>{map}</div>
+      <div
+        className={`map-ground @container-[size] max-sm:col-start-1 max-sm:row-span-2 max-sm:row-start-1 max-sm:h-auto wide:absolute wide:inset-0 wide:h-auto ${band}`}
+      >
+        {/* What the box at the map's foot covers on a phone is whatever the map's room leaves. */}
+        <div className="size-full max-sm:[--map-bottom:calc(100cqh_-_var(--map-room))]">{map}</div>
+      </div>
       {children}
     </div>
   )

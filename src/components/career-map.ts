@@ -3,7 +3,7 @@
 // down to it while the route draws as far as that stop. See map-base.ts for what it shares
 // with the other map and why it loads the way it does.
 
-import { AttributionControl, Marker } from 'mapbox-gl/esm'
+import { Marker } from 'mapbox-gl/esm'
 import { bearing, distance } from '../content/geo.ts'
 import { home, type Stop, stops } from '../content/home.ts'
 import { legs, stopProgress } from '../content/route.ts'
@@ -18,18 +18,17 @@ const PROGRESS = stopProgress(legs)
 
 /** How far the camera leans over the whole route. Low enough to keep the horizon out of sight. */
 const PITCH = 55
-/** The route runs up the picture at this angle from upright, in degrees. */
-const SLANT = 46
-/**
- * How much of the map's width, less any room kept for a label, the two stops farthest apart
- * span, seen from above.
- */
-const SPAN = 0.8
+/** How much of the room the page's boxes leave, across and down, the stops span. */
+const SPAN = 0.78
+/** The map's credit is a line along the foot of that room, which a stop's label keeps above. */
+const CREDIT = 22
 /**
  * The route keeps this many pixels to the right of its way, as traffic does. It goes down the
  * avenue and comes back up it, and would otherwise cover itself.
  */
 const SIDE = 4
+/** How far Mapbox's camera stands from the middle of its picture, in heights of the map. */
+const CAMERA_DISTANCE = 1.5
 /** What one pixel covers at zoom 0 on the equator, in metres. */
 const EQUATOR_METRES_PER_PIXEL = 78271.5
 
@@ -58,21 +57,37 @@ type Padding = { top: number; right: number; bottom: number; left: number }
 type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: number; padding: Padding }
 
 /**
- * The one view: every stop in the picture, with the route running up it from left to right,
- * in the room the page's boxes leave (see `mapInsets`). It is worked out from the stops and
- * the size of the map, so a new stop or a narrower screen needs nothing here.
+ * The one view: every stop in the picture, with the route running from corner to corner of
+ * the room the page's boxes leave (see `mapInsets`), up from the left. It is worked out from
+ * the stops and the size of that room, so a new stop or another screen needs nothing here.
  */
 function overview(container: HTMLElement): Camera {
   const [south, north] = ENDS
-  const center: [number, number] = [(south[0] + north[0]) / 2, (south[1] + north[1]) / 2]
-  const padding = mapInsets(container)
-  const metresPerPixel = distance(south, north) / ((container.clientWidth - padding.left - padding.right) * SPAN)
+  const insets = mapInsets(container)
+  const padding = { ...insets, bottom: insets.bottom + CREDIT }
+  const lean = (PITCH * Math.PI) / 180
+  const across = Math.max(container.clientWidth - padding.left - padding.right, 1) * SPAN
+  const up = Math.max(container.clientHeight - padding.top - padding.bottom, 1) * SPAN
+  // The avenue's angle from straight ahead on the ground. The camera leans, so what runs up
+  // the picture is drawn shorter than what runs across it.
+  const slant = Math.atan2(across * Math.cos(lean), up)
+  // Half the avenue's length in pixels, were both its ends as far from the camera as the
+  // middle of the picture is.
+  const half = across / (2 * Math.sin(slant))
+  // But the southern end is nearer and so drawn larger, and the northern one smaller: by
+  // this much for each pixel of ground between an end and the middle.
+  const nearer = (Math.cos(slant) * Math.sin(lean)) / (CAMERA_DISTANCE * container.clientHeight)
+  const toSouth = half / (1 + half * nearer)
+  const toNorth = half / (1 - half * nearer)
+  const along = toSouth / (toSouth + toNorth)
+  const center: [number, number] = [south[0] + (north[0] - south[0]) * along, south[1] + (north[1] - south[1]) * along]
+  const metresPerPixel = distance(south, north) / (toSouth + toNorth)
   const latitude = (center[1] * Math.PI) / 180
   return {
     center,
     zoom: Math.log2((EQUATOR_METRES_PER_PIXEL * Math.cos(latitude)) / metresPerPixel),
     pitch: PITCH,
-    bearing: AVENUE - SLANT,
+    bearing: AVENUE - (slant * 180) / Math.PI,
     padding,
   }
 }
@@ -96,19 +111,30 @@ function closeUp(index: number, container: HTMLElement): Camera {
 /** A move takes longer the farther it goes, in milliseconds. */
 const moveTime = (metres: number) => Math.min(Math.max(1400 + metres * 0.45, 1600), 2800)
 
-/** A numbered dot, as in the map's key, which names the stop (see CareerMap.tsx). */
-function createMarker(index: number, onSelect: (index: number) => void) {
+/**
+ * A numbered dot, as in the map's key (see CareerMap.tsx), which names the stop. Where the
+ * key is not on the map, the stop's name and years stand beside the dot.
+ */
+function createMarker(stop: Stop, index: number, onSelect: (index: number) => void) {
   // For the pointer only: the buttons of the key are the control everyone can use.
   // Mapbox moves the marker itself about, so what is styled and animated is the dot in it.
-  const marker = element('div', 'group cursor-pointer data-selected:z-10')
+  const marker = element('div', 'group relative cursor-pointer data-selected:z-10')
   marker.setAttribute('aria-hidden', 'true')
+  const [name, years] = stop.marker
+  // Out of the marker's own box, so that the dot alone sits on the place.
+  const label = element(
+    'span',
+    'absolute top-1/2 left-full ml-1.5 -translate-y-1/2 bg-ground px-1.5 py-1 font-sans text-[15px] leading-[1.15] font-semibold whitespace-nowrap text-ink font-stretch-condensed wide:hidden',
+    name,
+  )
+  label.append(element('span', 'block text-[13px] font-medium text-muted', years))
   const dot = element(
     'span',
     'relative grid size-[26px] place-items-center rounded-full border-2 border-ink bg-ground font-sans text-sm font-bold text-ink group-data-selected:border-ground group-data-selected:bg-accent group-data-selected:text-on-accent',
     String(index + 1),
   )
   dot.append(element('span', 'pointer-events-none absolute -inset-0.5 rounded-full border-2 border-accent opacity-0'))
-  marker.append(dot)
+  marker.append(dot, label)
   marker.addEventListener('click', () => onSelect(index))
   return new Marker({ element: marker }).setLngLat(POINTS[index])
 }
@@ -155,8 +181,7 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
   const live = startMap(container, {
     token: options.token,
     title: home.map.description,
-    // Mapbox's credit, added below.
-    view: { ...opening, maxPitch: CLOSE_PITCH, attributionControl: false },
+    view: { ...opening, maxPitch: CLOSE_PITCH },
     onStyle: (map) => {
       route = addRoute(map, 'route', legs.flat(), SIDE)
     },
@@ -177,12 +202,9 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
   })
   if (!live) return null
   const { map } = live
-  // The credit is always in words, which Mapbox asks of a picture of its map. On a small map
-  // it would otherwise fold behind a button, and change as the map took over from its picture.
-  map.addControl(new AttributionControl({ compact: false }))
 
-  const markers = stops.map((_, index) =>
-    createMarker(index, (index) => {
+  const markers = stops.map((stop, index) =>
+    createMarker(stop, index, (index) => {
       select(index)
       options.onSelect(index)
     }).addTo(map),
