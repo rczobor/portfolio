@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { home, stops } from '../content/home.ts'
 import { A } from './A.tsx'
 import { SEGMENT } from './layout.ts'
 import { MapFrame, useLiveMap } from './LiveMap.tsx'
+
+/** The last stop is the present, so the card opens on it. */
+const OPENING = stops.length - 1
 
 /**
  * The map card: the map, one button per stop, and the selected stop's details. Without
@@ -14,12 +17,17 @@ import { MapFrame, useLiveMap } from './LiveMap.tsx'
  * JavaScript, token or WebGL 2, or Mapbox refuses it) the picture stays.
  */
 export function CareerMap() {
-  // The last stop is the present, so the card opens on it.
-  const [selected, setSelected] = useState(stops.length - 1)
+  const [selected, setSelected] = useState(OPENING)
+  /** Whether the visitor has chosen a stop, which counts before the map has started. */
+  const chosen = useRef(false)
   const { containerRef, map, loading, live, failed } = useLiveMap(
     () => import('./career-map.ts'),
-    ({ startCareerMap }, container, token, onReady, onFail) =>
-      startCareerMap(container, { token, selected, onSelect: setSelected, onReady, onFail }),
+    ({ startCareerMap }, container, token, onReady, onFail) => {
+      // It opens as its picture shows it, then moves to the stop chosen.
+      const started = startCareerMap(container, { token, selected: OPENING, onSelect: setSelected, onReady, onFail })
+      if (chosen.current) started?.select(selected)
+      return started
+    },
   )
 
   return (
@@ -55,6 +63,7 @@ export function CareerMap() {
                 aria-pressed={index === selected}
                 onClick={() => {
                   setSelected(index)
+                  chosen.current = true
                   // Also when it is already selected: the map opens over the whole route.
                   map?.select(index)
                 }}

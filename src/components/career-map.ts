@@ -154,8 +154,9 @@ export type CareerMap = {
 /**
  * Starts the map in `container`, or returns null if the browser cannot draw it.
  *
- * It opens over the whole route, already drawn to the selected stop. A visitor who prefers
- * reduced motion gets cuts instead of moves and the route redrawn at once.
+ * It opens over the whole route, already drawn to the selected stop, and a stop chosen before
+ * it is shown is moved to once it is. A visitor who prefers reduced motion gets cuts instead of
+ * moves and the route redrawn at once.
  */
 export function startCareerMap(container: HTMLElement, options: Options): CareerMap | null {
   let selected = options.selected
@@ -165,6 +166,8 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
   let strayed = false
   /** Whether the map has been handed over to be shown. */
   let shown = false
+  /** A stop chosen while the map was hidden, which it moves to once it is shown. */
+  let chosen: number | undefined
   let route: Route | undefined
   let flight = 0
   const { top: _, right: __, ...opening } = overview(container)
@@ -218,6 +221,7 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
     shown = true
     route?.drawTo(PROGRESS[selected], 0)
     options.onReady()
+    if (chosen !== undefined) select(chosen)
     // Fetches the ground around each stop and on the way there, ahead of a move. Not for
     // cuts: Mapbox makes every move a cut under reduced motion, and a preload one then fails.
     if (reducedMotion.matches) return
@@ -287,11 +291,14 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
   }
 
   function select(index: number) {
+    // While the map is hidden, it keeps the view its picture shows, and moves once shown.
+    if (!shown) {
+      chosen = index
+      return
+    }
     if (index === selected && close && !strayed) return
     strayed = false
     selected = index
-    // While the map is still hidden, it opens over the whole route with this stop selected.
-    if (!shown) return markSelected()
     close = true
     markSelected()
     const to = closeUp(selected, container)
