@@ -465,6 +465,17 @@ test('a link to a section of the other page lands on that section', async ({ pag
   await expect(page.getByRole('heading', { name: home.work.label })).toBeInViewport()
 })
 
+test("the case study's facts come before the story on a phone and beside it on a desktop", async ({ page, isMobile }) => {
+  await page.goto(CASE_STUDY)
+  // A screen reader reads them where a phone shows them, before the first section.
+  expect(await page.locator('main').locator('aside, h2').first().evaluate((element) => element.tagName)).toBe('ASIDE')
+  const facts = await page.getByRole('complementary').boundingBox()
+  const story = await page.getByRole('heading', { name: caseStudy.problem.heading }).boundingBox()
+  if (!facts || !story) throw new Error('The facts or the story are not on screen.')
+  if (isMobile) expect(facts.y + facts.height).toBeLessThan(story.y)
+  else expect(facts.x).toBeGreaterThan(story.x + story.width)
+})
+
 test.describe('the background', () => {
   type Counted = typeof globalThis & { backgroundDraws: number }
 
