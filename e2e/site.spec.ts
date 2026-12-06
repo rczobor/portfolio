@@ -494,6 +494,102 @@ test('a link to a section of the other page lands on that section', async ({ pag
   await expect(page.getByRole('heading', { name: home.work.label })).toBeInViewport()
 })
 
+test.describe('a change of page', () => {
+  type Seen = { moved: string[]; animations: number }
+  type Watched = typeof globalThis & { seen: Promise<Seen> | undefined }
+
+  /**
+   * Has the page note what each View Transition does: the names of the parts it moves from
+   * a place on the old page to a place on the new one, and how many animations it runs in
+   * all. Resolves when the transition is over.
+   */
+  async function watchTransitions(page: Page) {
+    await page.addInitScript(() => {
+      const start = document.startViewTransition?.bind(document)
+      if (!start) return
+      document.startViewTransition = (update) => {
+        const transition = start(update)
+        const seen = transition.ready.then(() => {
+          const parts = document
+            .getAnimations()
+            .flatMap((animation) => (animation.effect as KeyframeEffect).pseudoElement ?? [])
+            .filter((part) => part.startsWith('::view-transition'))
+          const moved = parts.flatMap((part) => part.match(/group\((.+)\)/)?.[1] ?? [])
+          return { moved: moved.filter((name) => name !== 'root'), animations: parts.length }
+        })
+        ;(globalThis as Watched).seen = transition.finished.then(() => seen)
+        return transition
+      }
+    })
+    return () => page.evaluate(() => (globalThis as Watched).seen)
+  }
+
+  const rowLink = (page: Page) => page.getByRole('link', { name: home.work.items[0].link.label, exact: true })
+  const backLink = (page: Page) => page.getByRole('link', { name: caseStudy.back.label })
+
+  test("carries the Tesco row into the case study's header, and back", async ({ page }) => {
+    const seen = await watchTransitions(page)
+    const check = await openWithoutErrors(page, '/')
+    expect(await seen()).toBeUndefined()
+
+    await rowLink(page).click()
+    await expect(page.getByRole('heading', { level: 1, name: caseStudy.headline })).toBeVisible()
+    // The row was on screen and the site's header was not: it is far above the work list.
+    expect((await seen())?.moved).toEqual(['case-study'])
+    // Named only for the change: a name costs an element a layer of its own.
+    const name = await page.locator('[data-carried="case-study"]').evaluate((header) => getComputedStyle(header).viewTransitionName)
+    expect(name).toBe('none')
+
+    await backLink(page).click()
+    await expect(page).toHaveURL(/\/#work$/)
+    await expect(rowLink(page)).toBeInViewport()
+    expect((await seen())?.moved).toEqual(['case-study'])
+    await check()
+  })
+
+  test("carries nothing in from off screen, and holds the site's header still", async ({ page }) => {
+    const seen = await watchTransitions(page)
+    await openWithoutErrors(page, '/')
+    await expect(rowLink(page)).not.toBeInViewport()
+    await page.getByRole('link', { name: home.hero.primary.label }).click()
+    await expect(page.getByRole('heading', { level: 1, name: caseStudy.headline })).toBeVisible()
+    expect((await seen())?.moved).toEqual(['site-header'])
+  })
+
+  test('is not one for a move within the page', async ({ page }) => {
+    const seen = await watchTransitions(page)
+    await openWithoutErrors(page, '/')
+    await page.getByRole('link', { name: 'Work', exact: true }).click()
+    await expect(page).toHaveURL(/\/#work$/)
+    expect(await seen()).toBeUndefined()
+  })
+
+  test('has no animation for a visitor who prefers reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const seen = await watchTransitions(page)
+    await openWithoutErrors(page, '/')
+    await rowLink(page).click()
+    await expect(page.getByRole('heading', { level: 1, name: caseStudy.headline })).toBeVisible()
+    expect(await seen()).toEqual({ moved: [], animations: 0 })
+  })
+
+  test('is a plain change of page in a browser without View Transitions', async ({ page }) => {
+    await page.addInitScript(() => {
+      // As in a browser that has never heard of them.
+      Reflect.deleteProperty(Document.prototype, 'startViewTransition')
+      const supports = CSS.supports
+      CSS.supports = (...query: [string, string?]) =>
+        !query[0].includes('view-transition') && Reflect.apply(supports, CSS, query)
+    })
+    const check = await openWithoutErrors(page, '/')
+    await rowLink(page).click()
+    await expect(page.getByRole('heading', { level: 1, name: caseStudy.headline })).toBeVisible()
+    await backLink(page).click()
+    await expect(rowLink(page)).toBeInViewport()
+    await check()
+  })
+})
+
 test("the case study's facts come before the story on a phone and beside it on a desktop", async ({ page, isMobile }) => {
   await page.goto(CASE_STUDY)
   // A screen reader reads them where a phone shows them, before the first section.

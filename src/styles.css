@@ -171,3 +171,68 @@
     }
   }
 }
+
+/*
+ * Page transitions. The router starts one when the page changes (see router.tsx), in a
+ * browser that has View Transitions; any other simply changes the page. The old page fades
+ * away and the new one fades in after it, over the ground both share. What is named here
+ * and on screen is carried across meanwhile: the header holds still, and the Tesco row of
+ * the work list moves into the case study's header, or back.
+ */
+/* Named only while the page changes: a name costs the element a layer of its own. */
+:root:active-view-transition-type(page) [data-carried='site-header'] {
+  view-transition-name: site-header;
+}
+:root:active-view-transition-type(page) [data-carried='case-study'] {
+  view-transition-name: case-study;
+}
+::view-transition {
+  background: var(--color-ground);
+}
+::view-transition-group(case-study) {
+  animation-duration: 0.4s;
+  animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1);
+  /* The header is taller than the row. It shows only as far as the frame has grown, or shrunk. */
+  overflow: clip;
+}
+/* The site's header goes with the page where only one of the two pages shows it. */
+::view-transition-old(root),
+::view-transition-old(site-header):only-child {
+  animation: 0.12s ease-in both page-out;
+}
+/* It waits for the case study's header to be nearly in place, so that the two never cross. */
+::view-transition-new(root),
+::view-transition-new(site-header):only-child {
+  animation: 0.22s 0.18s ease-out both page-in;
+}
+/* The row is gone before the header is there, as it moves, so their words never mix. */
+::view-transition-old(case-study) {
+  animation: 0.16s ease-in both page-out;
+}
+::view-transition-new(case-study) {
+  animation: 0.26s 0.12s ease-out both page-in;
+}
+/* One after the other, not blended: the browser's own blending is for a cross-fade. */
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(case-study),
+::view-transition-new(case-study) {
+  mix-blend-mode: normal;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

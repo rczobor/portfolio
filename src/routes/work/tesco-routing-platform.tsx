@@ -23,7 +23,8 @@ function CaseStudy() {
       <SiteHeader />
 
       <main id="main">
-        <div className="flex flex-col items-start gap-5 pt-14 pb-12">
+        {/* A page transition moves the work list's row into this header (see router.tsx). */}
+        <div data-carried="case-study" className="flex flex-col items-start gap-5 pt-14 pb-12">
           <A target={back.target} className="label inline-flex min-h-11 items-center text-muted no-underline">
             {back.label}
           </A>

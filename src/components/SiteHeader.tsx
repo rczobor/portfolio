@@ -8,7 +8,8 @@ const LINK = 'inline-flex min-h-11 items-center px-2 text-[15px]'
 export function SiteHeader() {
   return (
     // On a phone the links take a row of their own, under the name and the theme control.
-    <header className="flex flex-wrap items-center gap-x-5 border-b border-ink py-4">
+    // A page transition holds the header still while the page changes (see router.tsx).
+    <header data-carried="site-header" className="flex flex-wrap items-center gap-x-5 border-b border-ink py-4">
       <A target={{ to: '/' }} className="mr-auto inline-flex min-h-11 items-center text-lg font-bold no-underline">
         {site.name}
       </A>
