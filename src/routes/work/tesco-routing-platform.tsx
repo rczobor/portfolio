@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { A } from '../../components/A.tsx'
 import { ContactFooter } from '../../components/ContactFooter.tsx'
 import { EditorFigure } from '../../components/EditorFigure.tsx'
-import { BOX, CONDENSED, DATA, GO, SECTION, SECTION_TITLE, TITLE } from '../../components/layout.ts'
+import { BELOW_MAP, CONDENSED, DATA, GO, ON_MAP, SECTION, SECTION_TITLE, TITLE, TITLE_BOX } from '../../components/layout.ts'
 import { RoutingSheet } from '../../components/RoutingDemo.tsx'
 import { SiteHeader } from '../../components/SiteHeader.tsx'
 import { caseStudy } from '../../content/case-study.ts'
@@ -25,17 +25,19 @@ function CaseStudy() {
       <SiteHeader />
 
       <main id="main">
-        {/* The page opens on the demo: the idea first, then the story of the real thing. */}
+        {/* The page opens on the demo's map with the title on it, then the demo, then the story. */}
         <RoutingSheet>
-          <div
-            // On a wide screen it joins the demo's box above it, as one column on the map.
-            className={`${BOX} flex flex-col gap-3 px-[26px] pt-3 wide:col-start-1 wide:row-start-2 wide:self-start wide:px-8 wide:pb-[34px] wide:before:absolute wide:before:inset-x-8 wide:before:top-0 wide:before:border-t wide:before:border-ink`}
-          >
-            <A target={back.target} className={`${CONDENSED} inline-flex min-h-11 items-center self-start text-[17px] text-muted no-underline`}>
-              {back.label}
-            </A>
-            <h1 className={`${TITLE} text-[35px] leading-[1.04] text-balance wide:text-[44px]`}>{caseStudy.headline}</h1>
-            <p className="max-w-[38rem] text-lg leading-normal">{caseStudy.introduction}</p>
+          <div className={`${TITLE_BOX} gap-3`}>
+            <div className={`${ON_MAP} flex flex-col gap-1.5 sm:gap-3`}>
+              <A
+                target={back.target}
+                className={`${CONDENSED} -my-2.5 inline-flex min-h-11 items-center self-start text-[17px] text-muted no-underline sm:my-0`}
+              >
+                {back.label}
+              </A>
+              <h1 className={`${TITLE} text-[35px] leading-[1.04] text-balance wide:text-[44px]`}>{caseStudy.headline}</h1>
+            </div>
+            <p className={`${BELOW_MAP} max-w-[38rem] text-lg leading-normal`}>{caseStudy.introduction}</p>
           </div>
         </RoutingSheet>
 

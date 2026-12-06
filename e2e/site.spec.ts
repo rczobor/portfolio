@@ -469,6 +469,29 @@ test('a link to a section of the other page lands on that section', async ({ pag
   await expect(page.getByRole('heading', { name: home.work.label })).toBeInViewport()
 })
 
+test('the case study says what it is before its demo asks anything', async ({ page, isMobile }) => {
+  // The phone the page is designed for.
+  if (isMobile) await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(CASE_STUDY)
+  const title = page.getByRole('heading', { level: 1, name: caseStudy.headline })
+  const vehicles = page.getByRole('group', { name: caseStudy.demo.vehicleLabel })
+  // A screen reader meets the title first, and the vehicles after the introduction.
+  expect(await page.locator('main').locator('h1, h2').first().textContent()).toBe(caseStudy.headline)
+  const order = await page
+    .locator('main')
+    .evaluate(
+      (main, texts) => [...main.querySelectorAll('h1, p, fieldset')].map((element) => element.tagName === 'FIELDSET' ? 'vehicles' : texts.indexOf(element.textContent ?? '')).filter((entry) => entry !== -1),
+      [caseStudy.headline, caseStudy.introduction],
+    )
+  expect(order.slice(0, 3)).toEqual([0, 1, 'vehicles'])
+  // And the title is on the first screen, above the vehicles.
+  await expect(title).toBeInViewport({ ratio: 1 })
+  const titleBox = await title.boundingBox()
+  const vehiclesBox = await vehicles.boundingBox()
+  if (!titleBox || !vehiclesBox) throw new Error('The title or the vehicles are not on the page.')
+  expect(titleBox.y + titleBox.height).toBeLessThan(vehiclesBox.y)
+})
+
 test("the case study's facts come before the story on a phone and beside it on a desktop", async ({ page, isMobile }) => {
   await page.goto(CASE_STUDY)
   // A screen reader reads them where a phone shows them, before the story.
