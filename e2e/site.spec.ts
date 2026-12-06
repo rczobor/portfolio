@@ -120,20 +120,49 @@ test.describe('with JavaScript off', () => {
   })
 })
 
-test('the home headline never leaves one word alone on its last line', async ({ page }) => {
-  await page.goto('/')
+/** The home headline as the browser breaks it: the words of each line. */
+async function headlineLines(page: Page) {
   await page.evaluate(() => document.fonts.ready)
-  const lastLine = await page.locator('h1').evaluate((h1) => {
+  return page.locator('h1').evaluate((h1) => {
     const text = h1.firstChild as Text
-    const tops = [...text.data.matchAll(/\S+/g)].map((word) => {
+    const lines: string[][] = []
+    let lineTop: number | undefined
+    for (const word of text.data.matchAll(/\S+/g)) {
       const range = document.createRange()
       range.setStart(text, word.index)
       range.setEnd(text, word.index + word[0].length)
-      return Math.round(range.getBoundingClientRect().top)
-    })
-    return tops.filter((top) => top === Math.max(...tops)).length
+      const top = Math.round(range.getBoundingClientRect().top)
+      if (top !== lineTop) lines.push([])
+      lineTop = top
+      lines.at(-1)?.push(word[0])
+    }
+    return lines
   })
-  expect(lastLine).toBeGreaterThan(1)
+}
+
+test('the home headline never leaves one word alone on its last line', async ({ page }) => {
+  await page.goto('/')
+  expect((await headlineLines(page)).at(-1)?.length).toBeGreaterThan(1)
+})
+
+test('the home headline breaks the same way on a phone as beside the map', async ({ page }) => {
+  await page.goto('/')
+  await page.setViewportSize({ width: 390, height: 844 })
+  const phone = await headlineLines(page)
+  expect(phone).toHaveLength(4)
+  for (const width of [320, 1030, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await headlineLines(page), `${width} px wide`).toEqual(phone)
+  }
+})
+
+test("both of the hero's buttons are on a phone's first screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.evaluate(() => document.fonts.ready)
+  for (const { label } of [home.hero.primary, home.hero.secondary]) {
+    await expect(page.getByRole('link', { name: label, exact: true })).toBeInViewport({ ratio: 1 })
+  }
 })
 
 test('choosing a stop shows that stop and only that stop', async ({ page }) => {

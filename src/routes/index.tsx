@@ -30,15 +30,21 @@ function Home() {
 
       <main id="main" className="row-span-2 row-start-2 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid">
         {/*
-          The map has most of the row. Beside it, the headline's lines break as they would
-          with more room, and at a full column the two buttons still share a line.
+          The map has most of the row, and at a full column the two buttons still share a
+          line. On a phone the space above is smaller, which keeps both buttons on the first
+          screen under the headline.
         */}
         <section
-          className={`${COLUMN} grid w-full items-start gap-14 pt-[72px] pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-10`}
+          className={`${COLUMN} grid w-full items-start gap-14 pt-10 pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-10 lg:pt-[72px]`}
         >
-          <div className="flex min-w-0 flex-col gap-6">
+          <div className="@container flex min-w-0 flex-col gap-6">
             <p className="label text-muted">{hero.label}</p>
-            <h1 className="text-[clamp(2.2rem,4.4vw,3.4rem)] leading-[1.06] font-bold tracking-[-0.02em] text-balance">
+            {/*
+              Sized from its column (`cqi` is a hundredth of the column's width), so that it
+              fills the column and breaks into the same four lines on a phone as beside the
+              map. The fifth line starts at about 14.4cqi.
+            */}
+            <h1 className="text-[min(14cqi,3.7rem)] leading-none font-bold tracking-[-0.035em] text-balance">
               {hero.headline}
             </h1>
             <p className="text-lg leading-[1.55] text-ink-2">{hero.paragraph}</p>
