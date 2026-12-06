@@ -134,6 +134,17 @@
 
 @layer components {
   /*
+   * The ground of a map before its picture is there, and of the drawn one: the land, with
+   * the fine grid of a map sheet, so that an empty stretch still reads as a map.
+   */
+  .map-ground {
+    background:
+      linear-gradient(var(--color-map-area) 1px, transparent 1px) 0 0 / 96px 96px,
+      linear-gradient(90deg, var(--color-map-area) 1px, transparent 1px) 0 0 / 96px 96px,
+      var(--color-map);
+  }
+
+  /*
    * The hero map's poster: a picture of the live map's opening view, drawn by
    * scripts/draw-map-posters.ts. One for each theme, and one for a map narrow enough that
    * it labels only the selected stop. Only the picture shown is downloaded.

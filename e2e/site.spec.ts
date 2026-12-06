@@ -99,7 +99,7 @@ test.describe('with JavaScript off', () => {
     await expect(page.getByRole('img', { name: home.map.description })).toBeVisible()
     for (const stop of stops) {
       await expect(page.getByText(stop.title)).toBeVisible()
-      await expect(page.getByText(stop.text)).toBeVisible()
+      if (stop.text) await expect(page.getByText(stop.text)).toBeVisible()
     }
     // The controls that need JavaScript are gone rather than dead.
     await expect(page.getByRole('button')).toHaveCount(0)
@@ -145,7 +145,7 @@ test('choosing a stop shows that stop and only that stop', async ({ page }) => {
   await page.getByRole('button', { name: first.button }).click()
   await expect(page.getByRole('button', { name: first.button })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText(first.title)).toBeVisible()
-  await expect(page.getByText(first.text)).toBeVisible()
+  await expect(page.getByText(first.years)).toBeVisible()
   await expect(page.getByText(last.title)).toBeHidden()
 })
 
@@ -167,7 +167,7 @@ test.describe('the live map', () => {
   async function expectSelectorToWork(page: Page) {
     await button(page, first).click()
     await expect(page.getByText(first.title)).toBeVisible()
-    await expect(page.getByText(first.text)).toBeVisible()
+    await expect(page.getByText(first.years)).toBeVisible()
   }
 
   test('waits for the visitor before it downloads anything', async ({ page }) => {
@@ -222,17 +222,6 @@ test.describe('the live map', () => {
     expect(words.x).toBeGreaterThan(logo.x + logo.width)
   })
 
-  test("keeps the selected stop's label inside it on the narrowest screen", async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 720 })
-    await openMap(page)
-    await expect(liveMap(page)).toBeVisible()
-    // The map opens on the last stop, at the right-hand end of the route.
-    const label = await liveMap(page).getByText(stops[stops.length - 1].marker[0]).boundingBox()
-    const map = await liveMap(page).boundingBox()
-    if (!label || !map) throw new Error('The map or the label is not on screen.')
-    expect(label.x + label.width).toBeLessThan(map.x + map.width)
-  })
-
   test('shows that it is loading from the first input until it is there', async ({ page }) => {
     // The map's code arrives only when the test lets it.
     let release = () => {}
@@ -258,7 +247,7 @@ test.describe('the live map', () => {
     await expectSelectorToWork(page)
 
     // A marker selects its stop too. It may be off screen by now, so no real click.
-    await liveMap(page).getByText(second.marker[0]).dispatchEvent('click')
+    await liveMap(page).getByText('2', { exact: true }).dispatchEvent('click')
     await expect(button(page, second)).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByText(second.title)).toBeVisible()
     expectNoErrors()

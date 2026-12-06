@@ -25,7 +25,7 @@ export function SiteHeader() {
               {link.label}
             </A>
           ))}
-          <A target={site.cv.target} className={`${LINK} font-semibold`}>
+          <A target={site.cv.target} className={`${LINK} font-semibold no-underline`}>
             {site.cv.label}
           </A>
         </nav>

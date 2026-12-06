@@ -15,7 +15,8 @@ export const Route = createFileRoute('/work/tesco-routing-platform')({
 })
 
 const HEADING = `${SECTION_TITLE} mb-3`
-const BODY = 'text-lg leading-[1.55]'
+// No line of the story runs longer than reads well.
+const BODY = 'max-w-[42rem] text-lg leading-[1.55]'
 
 function CaseStudy() {
   const { back, figures, facts, problem, built, decisions, bug, footer } = caseStudy
@@ -27,7 +28,8 @@ function CaseStudy() {
         {/* The page opens on the demo: the idea first, then the story of the real thing. */}
         <RoutingSheet>
           <div
-            className={`${BOX} flex flex-col gap-3 px-[26px] pt-3 wide:col-start-1 wide:row-start-2 wide:mt-6 wide:self-end wide:px-8 wide:pt-5 wide:pb-[34px]`}
+            // On a wide screen it joins the demo's box above it, as one column on the map.
+            className={`${BOX} flex flex-col gap-3 px-[26px] pt-3 wide:col-start-1 wide:row-start-2 wide:self-start wide:px-8 wide:pb-[34px] wide:before:absolute wide:before:inset-x-8 wide:before:top-0 wide:before:border-t wide:before:border-ink`}
           >
             <A target={back.target} className={`${CONDENSED} inline-flex min-h-11 items-center self-start text-[17px] text-muted no-underline`}>
               {back.label}

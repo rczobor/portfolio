@@ -30,14 +30,6 @@ const SPAN = 0.8
  * avenue and comes back up it, and would otherwise cover itself.
  */
 const SIDE = 4
-/**
- * A narrow map labels only the selected stop (see createMarker), and keeps this many pixels
- * on its right for that label, so that the stop at the right-hand end of the route keeps its
- * label in the picture. A wider map has room to spare.
- */
-const LABEL_ROOM = 48
-/** The width from which a map labels every stop, in rem: `@md` in createMarker. */
-const LABEL_ALL = 28
 /** What one pixel covers at zoom 0 on the equator, in metres. */
 const EQUATOR_METRES_PER_PIXEL = 78271.5
 
@@ -73,17 +65,15 @@ type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: 
 function overview(container: HTMLElement): Camera {
   const [south, north] = ENDS
   const center: [number, number] = [(south[0] + north[0]) / 2, (south[1] + north[1]) / 2]
-  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
-  const insets = mapInsets(container)
-  const right = insets.right + (container.clientWidth < LABEL_ALL * rem ? LABEL_ROOM : 0)
-  const metresPerPixel = distance(south, north) / ((container.clientWidth - insets.left - right) * SPAN)
+  const padding = mapInsets(container)
+  const metresPerPixel = distance(south, north) / ((container.clientWidth - padding.left - padding.right) * SPAN)
   const latitude = (center[1] * Math.PI) / 180
   return {
     center,
     zoom: Math.log2((EQUATOR_METRES_PER_PIXEL * Math.cos(latitude)) / metresPerPixel),
     pitch: PITCH,
     bearing: AVENUE - SLANT,
-    padding: { ...insets, right },
+    padding,
   }
 }
 
@@ -106,30 +96,21 @@ function closeUp(index: number, container: HTMLElement): Camera {
 /** A move takes longer the farther it goes, in milliseconds. */
 const moveTime = (metres: number) => Math.min(Math.max(1400 + metres * 0.45, 1600), 2800)
 
-/** A numbered dot with the stop's name and years beside it. */
-function createMarker(stop: Stop, index: number, onSelect: (index: number) => void) {
-  // For the pointer only: the buttons under the map are the control everyone can use.
-  const marker = element('div', 'group flex cursor-pointer items-center gap-1.5 font-sans data-selected:z-10')
+/** A numbered dot, as in the map's key, which names the stop (see CareerMap.tsx). */
+function createMarker(index: number, onSelect: (index: number) => void) {
+  // For the pointer only: the buttons of the key are the control everyone can use.
+  // Mapbox moves the marker itself about, so what is styled and animated is the dot in it.
+  const marker = element('div', 'group cursor-pointer data-selected:z-10')
   marker.setAttribute('aria-hidden', 'true')
-  const [name, years] = stop.marker
-  const label = element(
-    'span',
-    // On a narrow map the labels would cover each other, so only the selected stop keeps
-    // its label there. Close to a stop, the others are far off and keep only their dots.
-    'hidden bg-ground px-1.5 py-0.5 font-stretch-condensed text-[13px] leading-tight font-semibold text-ink group-data-selected:block @md:block @md:group-data-far:hidden',
-    name,
-  )
-  label.append(element('span', 'block text-muted', years))
   const dot = element(
     'span',
-    'relative grid size-[26px] place-items-center rounded-full border-2 border-ink bg-ground text-sm font-bold text-ink group-data-selected:border-ground group-data-selected:bg-accent group-data-selected:text-on-accent',
+    'relative grid size-[26px] place-items-center rounded-full border-2 border-ink bg-ground font-sans text-sm font-bold text-ink group-data-selected:border-ground group-data-selected:bg-accent group-data-selected:text-on-accent',
     String(index + 1),
   )
   dot.append(element('span', 'pointer-events-none absolute -inset-0.5 rounded-full border-2 border-accent opacity-0'))
-  marker.append(dot, label)
+  marker.append(dot)
   marker.addEventListener('click', () => onSelect(index))
-  // Anchored so that the dot, not the label, sits on the place.
-  return new Marker({ element: marker, anchor: 'left', offset: [-13, 0] }).setLngLat(POINTS[index])
+  return new Marker({ element: marker }).setLngLat(POINTS[index])
 }
 
 type Options = {
@@ -200,8 +181,8 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
   // it would otherwise fold behind a button, and change as the map took over from its picture.
   map.addControl(new AttributionControl({ compact: false }))
 
-  const markers = stops.map((stop, index) =>
-    createMarker(stop, index, (index) => {
+  const markers = stops.map((_, index) =>
+    createMarker(index, (index) => {
       select(index)
       options.onSelect(index)
     }).addTo(map),
@@ -210,7 +191,6 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
   function markSelected() {
     for (const [index, marker] of markers.entries()) {
       marker.getElement().toggleAttribute('data-selected', index === selected)
-      marker.getElement().toggleAttribute('data-far', close && index !== selected)
     }
   }
 

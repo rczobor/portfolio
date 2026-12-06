@@ -45,7 +45,7 @@ function Home() {
           {work.items.map((item) => (
             <article
               key={item.number}
-              className="flex flex-col gap-1.5 border-t border-ink py-5 lg:grid lg:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1.4fr)_auto] lg:gap-x-8 lg:py-6"
+              className="flex flex-col gap-1.5 border-t border-ink py-5 lg:grid lg:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1.4fr)_7.5rem] lg:gap-x-8 lg:py-6"
             >
               <p className={DATA}>{item.number}</p>
               <div className="flex flex-col gap-1.5">
@@ -53,7 +53,7 @@ function Home() {
                 <p className={DATA}>{item.role}</p>
               </div>
               <p className={TEXT}>{item.text}</p>
-              <A target={item.link.target} className={`${GO} lg:-mt-2.5`}>
+              <A target={item.link.target} className={`${GO} lg:-mt-2.5 lg:justify-self-end`}>
                 {item.link.label}
               </A>
             </article>

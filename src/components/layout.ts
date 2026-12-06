@@ -26,13 +26,14 @@ export const SECTION_TITLE = `${TITLE} text-[27px] leading-none wide:text-[34px]
 export const BOX = 'relative bg-ground'
 
 /**
- * The box with the page's title. On a phone it overlaps the bottom of the map's band. Where
- * the map fills the window it is the first column, under the header, which is 60 px tall.
+ * The box with the page's title. On a phone it is the sheet under the map's band. Where the
+ * map fills the window it is a box on the map: the first column, under the header, which is
+ * 60 px tall.
  */
-export const TITLE_BOX = `${BOX} mx-3 -mt-13 flex flex-col px-3.5 pt-5 wide:col-start-1 wide:row-start-1 wide:m-0 wide:mt-[60px] wide:self-start wide:px-8 wide:py-[34px]`
+export const TITLE_BOX = `${BOX} flex flex-col px-[26px] pt-6 wide:col-start-1 wide:row-start-1 wide:mt-[60px] wide:self-start wide:px-8 wide:py-[34px]`
 
-/** The room the header and such a box take over the band of a map, for the map to keep clear. */
-export const BAND_INSETS = '[--map-top:113px] [--map-bottom:52px] wide:[--map-top:0px] wide:[--map-bottom:0px]'
+/** The room the header takes over the band of a map, for the map to keep clear. */
+export const BAND_INSETS = '[--map-top:113px] wide:[--map-top:0px]'
 
 /** One of a set of choices, of which the pressed one is filled. */
 export const CHOICE =

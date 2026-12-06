@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { caseStudy } from '../content/case-study.ts'
 import { plans } from '../content/demo-routes.ts'
 import { DemoPoster, drawingPadding } from './DemoPoster.tsx'
-import { BOX, CHOICE, DATA, TEXT, TITLE } from './layout.ts'
+import { BAND_INSETS, BOX, CHOICE, DATA, TEXT, TITLE } from './layout.ts'
 import { MapFrame, useLiveMap } from './LiveMap.tsx'
 import { MapCredit, Sheet } from './Sheet.tsx'
 
@@ -28,9 +28,9 @@ export function RoutingSheet({ children }: { children: ReactNode }) {
 
   return (
     <Sheet
-      band="h-[min(420px,85svh)]"
+      band="h-[min(390px,85svh)]"
       // On a wide screen the boxes are a column on the left, and the map keeps to the rest.
-      className="[--map-top:113px] [--map-bottom:40px] wide:[--map-top:0px] wide:[--map-bottom:0px] wide:[--map-left:calc(var(--box)_+_80px)]"
+      className={`${BAND_INSETS} wide:[--map-left:calc(var(--box)_+_80px)]`}
       map={
         <MapFrame
           poster={
@@ -46,9 +46,9 @@ export function RoutingSheet({ children }: { children: ReactNode }) {
       }
     >
       <section
-        className={`${BOX} mx-3 -mt-10 flex flex-col wide:col-start-1 wide:row-start-1 wide:m-0 wide:mt-[60px] wide:self-start wide:pt-8 wide:pb-[34px]`}
+        className={`${BOX} flex flex-col px-[26px] pt-6 wide:col-start-1 wide:row-start-1 wide:mt-[60px] wide:px-8 wide:pt-8 wide:pb-7`}
       >
-        <fieldset className="flex min-w-0 border-2 border-ink wide:mx-8 noscript:hidden">
+        <fieldset className="flex min-w-0 border-2 border-ink noscript:hidden">
           <legend className="sr-only">{demo.vehicleLabel}</legend>
           {plans.map((plan) => (
             <button
@@ -62,7 +62,7 @@ export function RoutingSheet({ children }: { children: ReactNode }) {
             </button>
           ))}
         </fieldset>
-        <ul aria-live="polite" className="flex flex-col px-3.5 pt-4 wide:px-8 noscript:gap-5 noscript:pt-5">
+        <ul aria-live="polite" className="flex flex-col pt-4 noscript:gap-5 noscript:pt-0">
           {plans.map((plan) => (
             <li
               key={plan.id}
@@ -85,8 +85,8 @@ export function RoutingSheet({ children }: { children: ReactNode }) {
             </li>
           ))}
         </ul>
-        <h2 className={`${TITLE} px-3.5 pt-6 text-[19px] leading-[1.2] wide:px-8`}>{demo.heading}</h2>
-        <p className={`${TEXT} px-3.5 pt-1.5 text-muted wide:px-8`}>{demo.text}</p>
+        <h2 className={`${TITLE} pt-6 text-[19px] leading-[1.2]`}>{demo.heading}</h2>
+        <p className={`${TEXT} pt-1.5 text-muted`}>{demo.text}</p>
       </section>
       {children}
     </Sheet>

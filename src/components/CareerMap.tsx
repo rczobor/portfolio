@@ -35,7 +35,7 @@ export function CareerSheet({ children }: { children: ReactNode }) {
   return (
     <Sheet
       // Close to a stop, the map also keeps clear of the title box and of the key.
-      className={`${BAND_INSETS} wide:[--close-bottom:400px] wide:[--close-left:calc(var(--box)_+_80px)]`}
+      className={`${BAND_INSETS} wide:[--close-bottom:360px] wide:[--close-left:calc(var(--box)_+_80px)]`}
       map={
         <MapFrame
           poster={<CareerPicture hidden={live}>{loading && !live && !failed && <Loading />}</CareerPicture>}
@@ -89,7 +89,7 @@ export function CareerSheet({ children }: { children: ReactNode }) {
             >
               <p className={`${TITLE} text-[19px] leading-[1.2] wide:text-lg`}>{stop.title}</p>
               <p className={DATA}>{stop.years}</p>
-              <p className={TEXT}>{stop.text}</p>
+              {stop.text && <p className={TEXT}>{stop.text}</p>}
               <A target={stop.link.target} className={GO}>
                 {stop.link.label}
               </A>
@@ -130,7 +130,7 @@ export function CareerPicture({ hidden = false, children }: { hidden?: boolean; 
  */
 function Loading() {
   return (
-    <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center pt-(--map-top) pb-(--map-bottom)">
+    <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center pt-(--map-top)">
       <div className="flex gap-2.5 bg-ground px-3.5 py-3">
         {stops.map((stop, index) => (
           <span

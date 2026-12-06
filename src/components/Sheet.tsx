@@ -17,26 +17,25 @@ type Props = {
  * The top of a page, laid out as a sheet map: the map runs to the edges, and the page's
  * boxes sit on it, as the title and the key do on a printed sheet.
  *
- * On a phone the map is a band across the top. The header lies over it (see SiteHeader.tsx)
- * and the first box overlaps its bottom edge. On a wide screen the map fills the window, and
- * the boxes take their places in a grid over it: the first column is `--box` wide, and the
- * second is the rest.
+ * On a phone the map is a band across the top, with the header lying over it (see
+ * SiteHeader.tsx), and the rest follows on the sheet below. On a wide screen the map fills
+ * the window, and the boxes take their places in a grid over it: the first column is `--box`
+ * wide, and the second is the rest.
  */
-export function Sheet({ map, band = 'h-[min(50vw_+_145px,480px,85svh)]', className = '', children }: Props) {
+export function Sheet({ map, band = 'h-[min(50vw_+_93px,428px,85svh)]', className = '', children }: Props) {
   return (
     <div
       className={`relative grid grid-cols-[minmax(0,1fr)] wide:min-h-[max(100svh,50vw)] wide:grid-cols-[var(--box)_minmax(0,1fr)] wide:grid-rows-[auto_1fr] wide:p-10 wide:pb-14 ${className}`}
     >
       {/* The picture's size decides which picture it is, and which stops the map labels. */}
-      <div className={`@container bg-map wide:absolute wide:inset-0 wide:h-auto ${band}`}>{map}</div>
+      <div className={`map-ground @container wide:absolute wide:inset-0 wide:h-auto ${band}`}>{map}</div>
       {children}
     </div>
   )
 }
 
 /**
- * The credit a picture of a map owes, in words, in its corner and clear of the box below it.
- * A live map carries its own.
+ * The credit a picture of a map owes, in words, in its corner. A live map carries its own.
  */
 export function MapCredit({ links }: { links: TextLink[] }) {
   return (
