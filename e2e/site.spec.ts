@@ -283,6 +283,23 @@ test.describe('the live map', () => {
     await expect.poll(() => offCentre(page, index), { timeout: 5000 }).toBeLessThan(0.02)
   })
 
+  test('moves to a stop chosen before it was there', async ({ page }) => {
+    // The map's code arrives only after the choice.
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await page.route(/\/career-map-.*\.js$/, async (route) => {
+      await held
+      await route.continue()
+    })
+    const expectNoErrors = await openWithoutErrors(page, '/')
+    // The visitor's first input.
+    await button(page, second).click()
+    release()
+    await expect(liveMap(page)).toBeVisible()
+    await expect.poll(() => offCentre(page, 1), { timeout: 5000 }).toBeLessThan(0.02)
+    expectNoErrors()
+  })
+
   test('keeps moving when the map is clicked on the way', async ({ page }) => {
     await openMap(page)
     await expect(liveMap(page)).toBeVisible()
