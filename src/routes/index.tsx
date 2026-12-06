@@ -29,8 +29,14 @@ function Home() {
       </div>
 
       <main id="main" className="row-span-2 row-start-2 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid">
-        <section className={`${COLUMN} flex w-full flex-wrap items-start gap-14 pt-[72px] pb-20`}>
-          <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-6">
+        {/*
+          The map has most of the row. Beside it, the headline's lines break as they would
+          with more room, and at a full column the two buttons still share a line.
+        */}
+        <section
+          className={`${COLUMN} grid w-full items-start gap-14 pt-[72px] pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-10`}
+        >
+          <div className="flex min-w-0 flex-col gap-6">
             <p className="label text-muted">{hero.label}</p>
             <h1 className="text-[clamp(2.2rem,4.4vw,3.4rem)] leading-[1.06] font-bold tracking-[-0.02em] text-balance">
               {hero.headline}
@@ -48,7 +54,7 @@ function Home() {
               </A>
             </div>
           </div>
-          <div className="min-w-0 flex-[1.5_1_520px]">
+          <div className="min-w-0">
             <CareerMap />
           </div>
         </section>
