@@ -1,74 +1,113 @@
 import { caseStudy } from '../content/case-study.ts'
 import { bounds, plans } from '../content/demo-routes.ts'
 import type { Point } from '../content/geo.ts'
+import { mapInsets } from './map-insets.ts'
 
-const WIDTH = 760
-const HEIGHT = 520
-/** The room kept clear around the routes. */
-const MARGIN = 64
-/** The same room as a share of the width, for the live map to open on the same view. */
-export const MARGIN_SHARE = MARGIN / WIDTH
+const { demo } = caseStudy
 
 const [[west, south], [east, north]] = bounds
 // A degree of longitude is this much narrower than a degree of latitude is tall.
 const NARROWING = Math.cos((((south + north) / 2) * Math.PI) / 180)
-const SCALE = Math.min((WIDTH - 2 * MARGIN) / ((east - west) * NARROWING), (HEIGHT - 2 * MARGIN) / (north - south))
+/** The longer side of the box around the routes is this long in the drawing. */
+const LONG_SIDE = 400
+const SCALE = LONG_SIDE / Math.max((east - west) * NARROWING, north - south)
+/** The room kept clear around the routes, for the marks at their ends. */
+const MARGIN = 56
+const WIDTH = (east - west) * NARROWING * SCALE + 2 * MARGIN
+const HEIGHT = (north - south) * SCALE + 2 * MARGIN
 
-/** Where a place falls in the drawing, north up, with the routes centred. */
+/** Where a place falls in the drawing, north up. */
 const place = ([longitude, latitude]: Point) => [
-  WIDTH / 2 + (longitude - (west + east) / 2) * NARROWING * SCALE,
-  HEIGHT / 2 - (latitude - (south + north) / 2) * SCALE,
+  MARGIN + (longitude - west) * NARROWING * SCALE,
+  MARGIN + (north - latitude) * SCALE,
 ]
 const line = (route: Point[]) => `M${route.map((point) => place(point).map((value) => value.toFixed(1)).join(' ')).join('L')}`
+/** The same place as CSS, for a mark laid over the drawing: its middle sits on the place. */
+const at = (point: Point) => {
+  const [x, y] = place(point)
+  return { left: `${(x / WIDTH) * 100}%`, top: `${(y / HEIGHT) * 100}%` }
+}
 
-const { demo } = caseStudy
 const ROUTES = plans.map((plan) => ({ id: plan.id, d: line(plan.route) }))
-const ENDS = demo.trip.map(({ label }, index) => ({ label, at: place(plans[0].route.at(-index)!) }))
-const [bridgeStart, bridgeEnd] = demo.bridge.line.map(place)
-const BRIDGE = [(bridgeStart[0] + bridgeEnd[0]) / 2, (bridgeStart[1] + bridgeEnd[1]) / 2]
+const ENDS = demo.trip.map(({ label }, index) => ({ label, point: plans[0].route.at(-index)! }))
+const [bridgeStart, bridgeEnd] = demo.bridge.line
+const BRIDGE: Point = [(bridgeStart[0] + bridgeEnd[0]) / 2, (bridgeStart[1] + bridgeEnd[1]) / 2]
 
 /**
- * The demo trip drawn from its saved routes: both as roads, and the selected vehicle's in
- * the accent colour. It is what the live map fades in over, and what stays if that map
- * cannot load.
+ * The room to keep clear on each side of the live map in `container`, in pixels, for it to
+ * open on the view the drawing shows: the drawing fits, whole and centred, in the room the
+ * page's boxes leave (see `mapInsets`).
+ */
+export function drawingPadding(container: HTMLElement) {
+  const insets = mapInsets(container)
+  const width = container.clientWidth - insets.left - insets.right
+  const height = container.clientHeight - insets.top - insets.bottom
+  const scale = Math.min(width / WIDTH, height / HEIGHT)
+  const across = (width - WIDTH * scale) / 2 + MARGIN * scale
+  const down = (height - HEIGHT * scale) / 2 + MARGIN * scale
+  return {
+    top: insets.top + down,
+    right: insets.right + across,
+    bottom: insets.bottom + down,
+    left: insets.left + across,
+  }
+}
+
+const MARK = 'absolute -translate-1/2'
+const DOT = 'grid place-items-center rounded-full font-bold'
+// Lines keep their width however large the drawing is shown.
+const ROAD = '[vector-effect:non-scaling-stroke]'
+
+/**
+ * The demo trip drawn from its saved routes: both ways there as roads, and the selected
+ * vehicle's as the route. It is what the live map fades in over, and what stays if that map
+ * cannot load. The marks are the live map's own, at the size of text whatever the size of
+ * the drawing.
  */
 export function DemoPoster({ selected, hidden }: { selected: string; hidden: boolean }) {
   return (
-    <svg
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      role="img"
-      aria-label={demo.description}
-      // Once the live map covers the drawing, only the map is announced.
-      aria-hidden={hidden}
-      className="block h-auto w-full font-sans"
-    >
-      <rect width={WIDTH} height={HEIGHT} className="fill-map-land" />
-      <g className="fill-none" strokeLinecap="round" strokeLinejoin="round">
-        {ROUTES.map(({ id, d }) => (
-          <path key={id} d={d} className="stroke-map-road-case stroke-[9]" />
-        ))}
-        {ROUTES.map(({ id, d }) => (
-          <path key={id} d={d} className="stroke-map-road stroke-[6]" />
-        ))}
-      </g>
-      {ROUTES.map(({ id, d }) => (
-        <path key={id} d={d} pathLength="1" className={`route-leg ${id === selected ? 'on' : ''}`} />
-      ))}
-      <circle cx={BRIDGE[0]} cy={BRIDGE[1]} r="15" className="fill-card stroke-accent stroke-[3]" />
-      <text x={BRIDGE[0]} y={BRIDGE[1] + 3.5} textAnchor="middle" className="fill-ink text-[10px] font-semibold">
-        {demo.bridge.limit}
-      </text>
-      <text x={BRIDGE[0]} y={BRIDGE[1] - 24} textAnchor="middle" className="fill-ink font-mono text-[11px] font-medium">
-        {demo.bridge.name}
-      </text>
-      {ENDS.map(({ label, at: [x, y] }) => (
-        <g key={label}>
-          <circle cx={x} cy={y} r="12" className="fill-ink" />
-          <text x={x} y={y + 4} textAnchor="middle" className="fill-ground text-[11px] font-bold">
+    // The room the page's boxes leave, with the drawing as large as fits in it.
+    <div className="@container-[size] absolute top-(--map-top) right-(--map-right) bottom-(--map-bottom) left-(--map-left) grid place-items-center">
+      <div
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+        role="img"
+        aria-label={demo.description}
+        // Once the live map covers the drawing, only the map is announced.
+        aria-hidden={hidden}
+        className="relative"
+        style={{ aspectRatio: `${WIDTH} / ${HEIGHT}`, width: `min(100cqw, 100cqh * ${WIDTH / HEIGHT})` }}
+      >
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true" className="block size-full overflow-visible fill-none">
+          <g strokeLinecap="round" strokeLinejoin="round">
+            {ROUTES.map(({ id, d }) => (
+              <path key={id} d={d} className={`${ROAD} stroke-map-road-case stroke-[10]`} />
+            ))}
+            {ROUTES.map(({ id, d }) => (
+              <path key={id} d={d} className={`${ROAD} stroke-map-road stroke-[6]`} />
+            ))}
+            {ROUTES.map(({ id, d }) => (
+              <g key={id} data-on={id === selected} className="opacity-0 transition-opacity duration-500 data-[on=true]:opacity-100 motion-reduce:transition-none">
+                <path d={d} className={`${ROAD} stroke-ground stroke-[12]`} />
+                <path d={d} className={`${ROAD} stroke-accent stroke-[7]`} />
+              </g>
+            ))}
+          </g>
+        </svg>
+        <div aria-hidden="true" className={`${MARK} flex flex-col items-center gap-1`} style={at(BRIDGE)}>
+          <span className="bg-ground px-1.5 py-0.5 font-stretch-condensed text-[13px] leading-tight font-semibold whitespace-nowrap">
+            {demo.bridge.name}
+          </span>
+          {/* A limit sign: the one red thing on the map. */}
+          <span className={`${DOT} size-[34px] border-[3px] border-limit bg-ground text-[11px]`}>{demo.bridge.limit}</span>
+          {/* An empty box of the label's height below keeps the sign itself on the bridge. */}
+          <span className="h-[22px]" />
+        </div>
+        {ENDS.map(({ label, point }) => (
+          <span key={label} aria-hidden="true" className={`${MARK} ${DOT} size-[26px] bg-ink text-sm text-ground`} style={at(point)}>
             {label}
-          </text>
-        </g>
-      ))}
-    </svg>
+          </span>
+        ))}
+      </div>
+    </div>
   )
 }

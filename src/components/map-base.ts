@@ -1,5 +1,5 @@
-// What the site's live maps share: Mapbox's Standard style in the site's theme, and a
-// route line that can draw itself. The map library is large, so this module and the maps
+// What the site's live maps share: Mapbox's Standard style in grey, in the site's theme, and
+// a route line that can draw itself. The map library is large, so this module and the maps
 // built on it (career-map.ts, demo-map.ts) are fetched only when a map is near the screen.
 //
 // What makes this style slow is not drawing it but its shaders. The first time the map
@@ -16,11 +16,11 @@ import { Map as MapboxMap, type MapOptions } from 'mapbox-gl/esm'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import type { Point } from '../content/geo.ts'
 
-// The site's own places are the only points of interest, so the base map keeps its shops,
-// stations and trees out of the way. Landmark models go because the first one to come into
+// The map is grey, so that the route is the one colour on it. The site's own places are the
+// only points of interest, so the base map keeps its shops, stations and trees out of the way. Landmark models go because the first one to come into
 // view would freeze the page (see the top).
 const BASEMAP = {
-  theme: 'faded',
+  theme: 'monochrome',
   showPointOfInterestLabels: false,
   showTransitLabels: false,
   show3dTrees: false,
@@ -48,7 +48,8 @@ export function element(tag: string, className: string, text = '') {
   return made
 }
 
-type Theme = { dark: boolean; accent: string }
+/** `casing` is the colour of the page's boxes, which a route line is edged with. */
+type Theme = { accent: string; casing: string }
 
 type Options = {
   token: string
@@ -77,7 +78,8 @@ export type LiveMap = {
 
 /**
  * Starts a map in `container`, or returns null if the browser cannot draw it. The accent
- * colour is read from the container's `outline-color`, so the theme stays in the CSS.
+ * colour is read from the container's `outline-color` and the colour of the page's boxes
+ * from its `background-color`, so the theme stays in the CSS.
  */
 export function startMap(container: HTMLElement, options: Options): LiveMap | null {
   const { onStyle, onTheme, onReady } = options
@@ -107,9 +109,9 @@ export function startMap(container: HTMLElement, options: Options): LiveMap | nu
 
   function applyTheme() {
     if (phase !== 'ready') return
-    const dark = isDark()
-    map.setConfigProperty('basemap', 'lightPreset', dark ? 'night' : 'day')
-    onTheme({ dark, accent: getComputedStyle(container).outlineColor })
+    map.setConfigProperty('basemap', 'lightPreset', isDark() ? 'night' : 'day')
+    const { outlineColor, backgroundColor } = getComputedStyle(container)
+    onTheme({ accent: outlineColor, casing: backgroundColor })
   }
 
   function stop() {
@@ -150,22 +152,23 @@ export function startMap(container: HTMLElement, options: Options): LiveMap | nu
 
 /**
  * Adds a route to the map as a line that can be drawn part of the way along, with nothing
- * drawn to begin with. Call it from `onStyle`.
+ * drawn to begin with. Under it goes a wider line in the colour of the page's boxes, which
+ * lifts it off the grey roads. Call it from `onStyle`.
  *
  * `side` moves the line that many pixels to the right of its direction of travel, so that
  * a route which goes down a road and comes back up it shows as two lines, not one.
  */
 export function addRoute(map: MapboxMap, id: string, coordinates: Point[], side = 0) {
-  const glow = `${id}-glow`
+  const casing = `${id}-casing`
   map.addSource(id, {
     type: 'geojson',
     // Lets the line be trimmed by how far along it a point is.
     lineMetrics: true,
     data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } },
   })
-  for (const [layer, width, blur] of [
-    [glow, 18, 14],
-    [id, 5, 0],
+  for (const [layer, width] of [
+    [casing, 11],
+    [id, 6],
   ] as const) {
     map.addLayer({
       id: layer,
@@ -176,7 +179,6 @@ export function addRoute(map: MapboxMap, id: string, coordinates: Point[], side 
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-width': width,
-        'line-blur': blur,
         'line-offset': side,
         // Keeps its colour at night instead of dimming with the rest of the map.
         'line-emissive-strength': 1,
@@ -205,15 +207,14 @@ export function addRoute(map: MapboxMap, id: string, coordinates: Point[], side 
         const t = duration && !reducedMotion.matches ? Math.min((now - start) / duration, 1) : 1
         drawn = from + (target - from) * ease(t)
         // The trim hides the line from `drawn` to its end.
-        for (const layer of [glow, id]) map.setPaintProperty(layer, 'line-trim-offset', [drawn, 1])
+        for (const layer of [casing, id]) map.setPaintProperty(layer, 'line-trim-offset', [drawn, 1])
         if (t < 1) frame = requestAnimationFrame(step)
       }
       step(start)
     },
-    paint({ dark, accent }: Theme) {
-      for (const layer of [glow, id]) map.setPaintProperty(layer, 'line-color', accent)
-      // The route glows in the dark theme only.
-      map.setPaintProperty(glow, 'line-opacity', dark ? 0.55 : 0)
+    paint(theme: Theme) {
+      map.setPaintProperty(id, 'line-color', theme.accent)
+      map.setPaintProperty(casing, 'line-color', theme.casing)
     },
   }
 }

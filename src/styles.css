@@ -1,44 +1,83 @@
 @import 'tailwindcss';
-@import '@fontsource/ibm-plex-mono/latin-400.css';
-@import '@fontsource/ibm-plex-mono/latin-500.css';
 
-/* Only the Latin part of Inter: it covers every character in the copy, Hungarian included. */
+/*
+ * One typeface in three widths: titles in the expanded cut, text in the regular one and data
+ * in the condensed one. Only the Latin part: it covers every character in the copy, Hungarian
+ * included.
+ */
 @font-face {
-  font-family: 'Inter Variable';
+  font-family: 'Archivo Variable';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+  font-stretch: 62% 125%;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2') format('woff2-variations');
+}
+
+/*
+ * A screen wide and low enough for the map to fill the window, with the page's boxes on it.
+ * Any other screen, a tablet held upright included, gets the map as a band across the top.
+ */
+@custom-variant wide (@media (min-width: 75rem) and (min-aspect-ratio: 5/4));
+
+/*
+ * The room the page's boxes take over a map, on each side of it: what is left is where the
+ * map shows its subject. Registered as lengths so that the live maps can read them in pixels
+ * (see map-insets.ts). `--close-*` is further room to keep clear while the hero
+ * map is close to one stop.
+ */
+@property --map-top {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --map-right {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --map-bottom {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --map-left {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --close-bottom {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --close-left {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
 }
 
 @theme {
   /* Only these colours exist. Each is `light-dark(light, dark)` and follows `color-scheme`. */
   --color-*: initial;
-  --color-ground: light-dark(#f6f7f4, #0e1113);
-  --color-ink: light-dark(#14171a, #eceeea);
-  --color-ink-2: light-dark(#2b3136, #c9ced1);
-  --color-muted: light-dark(#4f575e, #a3abb2);
-  --color-rule: light-dark(#cdd2ca, #2a3035);
-  --color-card: light-dark(#ffffff, #15191c);
-  --color-accent: light-dark(#c8201a, #ff5a4f);
-  --color-on-accent: light-dark(#ffffff, #0e1113);
+  --color-ground: light-dark(#ffffff, #0f1114);
+  --color-ink: light-dark(#0f1114, #f2f2f0);
+  --color-muted: light-dark(#50555c, #b3b8be);
+  /* The route. The one colour on a grey map, and what marks a link or the way on. */
+  --color-accent: light-dark(#1f45f5, #8da2ff);
+  --color-on-accent: light-dark(#ffffff, #0f1114);
+  /* The same, for a box filled with ink, whose ground is the other theme's. */
+  --color-accent-inverse: light-dark(#8da2ff, #1f45f5);
+  /* The ring of a limit sign, and what a rule forbids. Nothing else is red. */
+  --color-limit: light-dark(#d7222b, #ff6b63);
 
-  /* The contour lines of the background, with their opacity. */
-  --color-topo: light-dark(rgb(140 122 85 / 0.34), rgb(125 151 161 / 0.5));
+  /* For the maps: the land before its picture arrives, and the drawn roads. */
+  --color-map: light-dark(#dadddf, #1b1e22);
+  --color-map-area: light-dark(#c9cdd1, #262a2f);
+  --color-map-road: light-dark(#ffffff, #3b4046);
+  --color-map-road-case: light-dark(#9ba1a7, #08090b);
 
-  /* For the drawn maps only. */
-  --color-map-land: light-dark(#edf0e8, #12171a);
-  --color-map-forest: light-dark(#dde6d3, #141d18);
-  --color-map-contour: light-dark(#bfa277, #5a4f38);
-  --color-map-water: light-dark(#c9ddee, #11283b);
-  --color-map-road: light-dark(#ffffff, #3b434a);
-  --color-map-road-case: light-dark(#aeb4ab, #0b0e10);
-  --color-map-blue: light-dark(#2f5f8f, #7fb2e5);
-  /* The route line glows in the dark theme only. */
-  --color-route-glow: light-dark(transparent, #ff5a4f);
-
-  --font-sans: 'Inter Variable', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
 
   /* A dot of the hero map's loader. Opacity and transform only, which never hold up the page. */
   --animate-stop-pulse: stop-pulse 1.2s ease-in-out infinite both;
@@ -60,6 +99,8 @@
   /* The theme follows the system unless the visitor chose one (see ThemeToggle). */
   :root {
     color-scheme: light dark;
+    /* The width of a box on a map that fills the window. */
+    --box: clamp(540px, 37.5vw, 580px);
   }
   :root[data-theme='light'] {
     color-scheme: light;
@@ -77,7 +118,9 @@
 
   a {
     text-decoration: underline;
-    text-underline-offset: 0.2em;
+    text-decoration-color: var(--color-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.22em;
   }
   a:hover {
     color: var(--color-accent);
@@ -90,28 +133,24 @@
 }
 
 @layer components {
-  /* A small uppercase label in the mono face. */
-  .label {
-    font: 500 13px/1.4 var(--font-mono);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
   /*
    * The hero map's poster: a picture of the live map's opening view, drawn by
-   * scripts/draw-map-posters.ts. One for each theme, and one for a card narrow enough that
-   * the map labels only the selected stop. Only the picture shown is downloaded.
+   * scripts/draw-map-posters.ts. One for each theme, and one for a map narrow enough that
+   * it labels only the selected stop. Only the picture shown is downloaded.
    */
   .career-poster {
     --light: url('./assets/career-poster-light.webp');
     --dark: url('./assets/career-poster-dark.webp');
     background-image: var(--light);
     background-size: cover;
+    /* A narrow band cuts the picture's sides, and the stops sit left of its middle. */
+    background-position: 40% 50%;
   }
   @container (width >= 28rem) {
     .career-poster {
       --light: url('./assets/career-poster-light-wide.webp');
       --dark: url('./assets/career-poster-dark-wide.webp');
+      background-position: center;
     }
   }
   :root[data-theme='dark'] .career-poster {
@@ -124,8 +163,16 @@
   }
 
   /*
-   * Mapbox's credit stays clear of its logo in the other corner, which ends 94 px from the
-   * left edge. On a narrow map it takes two lines, or more, the breaks between its links.
+   * Mapbox's logo and credit stay clear of the box that overlaps the bottom of the map.
+   * Important, because Mapbox's own stylesheet is not in a layer and would otherwise win.
+   */
+  .mapboxgl-ctrl-bottom-left,
+  .mapboxgl-ctrl-bottom-right {
+    bottom: var(--map-bottom) !important;
+  }
+  /*
+   * The credit stays clear of the logo in the other corner, which ends 94 px from the left
+   * edge. On a narrow map it takes two lines, or more, the breaks between its links.
    */
   .mapboxgl-ctrl-bottom-right {
     max-width: calc(100% - 104px);
@@ -142,32 +189,5 @@
   /* The live map clips whatever lies outside it, so its focus ring sits inside the edge. */
   .mapboxgl-canvas:focus-visible {
     outline-offset: -5px;
-  }
-
-  /*
-   * The route on the drawn maps. A leg draws itself along its length when it gains `on`.
-   * That is a transition and not an animation, so that a leg which is on when the page
-   * opens is simply there.
-   */
-  .route-leg {
-    fill: none;
-    stroke: var(--color-accent);
-    stroke-width: 5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    opacity: 0;
-    filter: drop-shadow(0 0 6px var(--color-route-glow));
-  }
-  .route-leg.on {
-    stroke-dashoffset: 0;
-    opacity: 1;
-    transition: stroke-dashoffset 1.1s cubic-bezier(0.6, 0, 0.2, 1);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .route-leg.on {
-      transition: none;
-    }
   }
 }

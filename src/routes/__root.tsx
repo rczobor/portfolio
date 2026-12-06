@@ -1,4 +1,4 @@
-import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import archivo from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url'
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
 import { NotFound } from '../components/NotFound.tsx'
 import { applyStoredTheme } from '../components/ThemeToggle.tsx'
@@ -22,8 +22,8 @@ export const Route = createRootRoute({
       { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
       { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
-      // The headline is set in Inter, so fetch it with the page instead of after the styles.
-      { rel: 'preload', href: inter, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
+      // Everything is set in Archivo, so fetch it with the page instead of after the styles.
+      { rel: 'preload', href: archivo, as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' },
     ],
     scripts: [{ children: applyStoredTheme }],
   }),
@@ -42,7 +42,7 @@ function Root() {
       <body>
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:bg-card focus:px-4 focus:py-3"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-20 focus:bg-ground focus:px-4 focus:py-3"
         >
           Skip to content
         </a>

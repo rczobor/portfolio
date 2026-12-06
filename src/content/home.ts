@@ -66,6 +66,11 @@ export const home = {
     caption: 'Ten years, three stops, one three-kilometre stretch of Váci út in Budapest.',
     /** What the map shows, for visitors who cannot see it. */
     description: 'Map of Váci út in Budapest with three offices marked in the order I worked at them',
+    /** What a picture of the map owes its makers, as the live map says it. */
+    credit: [
+      { label: '© Mapbox', target: { href: 'https://www.mapbox.com/about/maps/' } },
+      { label: '© OpenStreetMap', target: { href: 'https://www.openstreetmap.org/about/' } },
+    ] satisfies TextLink[],
   },
   work: {
     label: 'Selected work',
@@ -137,6 +142,7 @@ export const homeTargets: Target[] = [
   home.hero.primary.target,
   home.hero.secondary.target,
   ...stops.map((stop) => stop.link.target),
+  ...home.map.credit.map((link) => link.target),
   ...home.work.items.map((item) => item.link.target),
   ...home.projects.items.map((item) => item.link.target),
   ...home.contact.links.map((link) => link.target),

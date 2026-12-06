@@ -28,7 +28,7 @@ and saved in the repository, so the site never calls a routing service:
   vehicle, in `src/content/demo-routes.json`.
 
 The picture shown where a link to the site is shared, `public/social.png`, is a photograph
-of the built home page with a card in place of its content. After a change to the headline
+of the built home page with one box in place of its own. After a change to the headline
 or the look of the site, draw it again:
 
     pnpm build && node scripts/draw-social-image.ts

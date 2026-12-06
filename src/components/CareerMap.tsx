@@ -1,22 +1,24 @@
-import { useRef, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { home, stops } from '../content/home.ts'
 import { A } from './A.tsx'
-import { SEGMENT } from './layout.ts'
+import { BAND_INSETS, BOX, CHOICE, DATA, GO, TEXT, TITLE } from './layout.ts'
 import { MapFrame, useLiveMap } from './LiveMap.tsx'
+import { MapCredit, Sheet } from './Sheet.tsx'
 
-/** The last stop is the present, so the card opens on it. */
+/** The last stop is the present, so the page opens on it. */
 const OPENING = stops.length - 1
 
 /**
- * The map card: the map, one button per stop, and the selected stop's details. Without
+ * The top of the home page: the map of the stops, the page's own boxes on it (`children`),
+ * and the map's key, which is one button per stop and the selected stop's details. Without
  * JavaScript the buttons hide and every stop is listed.
  *
- * Until the map is there, the card shows a picture of its opening view (see `.career-poster`
- * in styles.css). The map loads once the visitor has done something (see LiveMap.tsx), shows
- * that it is loading over the picture, then fades in over it. If there can be no map (no
- * JavaScript, token or WebGL 2, or Mapbox refuses it) the picture stays.
+ * Until the map is there, its room shows a picture of its opening view (see `CareerPicture`).
+ * The map loads once the visitor has done something (see LiveMap.tsx), shows that it is
+ * loading over the picture, then fades in over it. If there can be no map (no JavaScript,
+ * token or WebGL 2, or Mapbox refuses it) the picture stays.
  */
-export function CareerMap() {
+export function CareerSheet({ children }: { children: ReactNode }) {
   const [selected, setSelected] = useState(OPENING)
   /** Whether the visitor has chosen a stop, which counts before the map has started. */
   const chosen = useRef(false)
@@ -31,32 +33,28 @@ export function CareerMap() {
   )
 
   return (
-    <div>
-      <div className="border border-ink bg-card">
-        {/* The picture's size decides which picture it is. */}
-        <div className="@container border-b border-ink">
-          <MapFrame
-            poster={
-              <div
-                // A CSS background and not an <img>, so that the theme can choose the picture.
-                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-                role="img"
-                aria-label={home.map.description}
-                // Once the live map covers the picture, only the map is announced.
-                aria-hidden={live}
-                className="career-poster relative aspect-[19/13] bg-map-land"
-              >
-                {loading && !live && !failed && <Loading />}
-              </div>
-            }
-            containerRef={containerRef}
-            live={live}
-          />
-        </div>
-        <div className="flex flex-col gap-4 px-5 py-[18px]">
-          <fieldset className="flex min-w-0 flex-wrap pt-px pl-px noscript:hidden">
-            <legend className="sr-only">Career stop</legend>
-            {stops.map((stop, index) => (
+    <Sheet
+      // Close to a stop, the map also keeps clear of the title box and of the key.
+      className={`${BAND_INSETS} wide:[--close-bottom:400px] wide:[--close-left:calc(var(--box)_+_80px)]`}
+      map={
+        <MapFrame
+          poster={<CareerPicture hidden={live}>{loading && !live && !failed && <Loading />}</CareerPicture>}
+          containerRef={containerRef}
+          live={live}
+        />
+      }
+    >
+      {children}
+      <div
+        className={`${BOX} flex flex-col px-[26px] pt-10 wide:col-start-2 wide:row-span-2 wide:row-start-1 wide:w-[min(400px,100%)] wide:self-end wide:justify-self-end wide:p-0`}
+      >
+        <p className={`${DATA} pb-3.5 wide:order-last wide:border-t wide:border-ink wide:px-4 wide:py-3 wide:text-base`}>
+          {home.map.caption}
+        </p>
+        <fieldset className="flex min-w-0 flex-col border-t border-ink wide:border-t-0 noscript:hidden">
+          <legend className="sr-only">Career stop</legend>
+          {stops
+            .map((stop, index) => (
               <button
                 key={stop.id}
                 type="button"
@@ -67,43 +65,73 @@ export function CareerMap() {
                   // Also when it is already selected: the map opens over the whole route.
                   map?.select(index)
                 }}
-                className={`${SEGMENT} grow sm:grow-0`}
+                className={`${CHOICE} group flex min-h-[50px] items-center gap-3 border-b border-ink px-3.5 text-left text-lg wide:px-4`}
               >
+                {/* The stop's number on the map. */}
+                <span
+                  aria-hidden="true"
+                  className="grid size-[26px] shrink-0 place-items-center rounded-full border-2 border-ink bg-ground text-sm font-bold text-ink group-aria-pressed:border-ground group-aria-pressed:bg-accent group-aria-pressed:text-on-accent"
+                >
+                  {index + 1}
+                </span>
                 {stop.button}
               </button>
-            ))}
-          </fieldset>
-          <ol aria-live="polite" className="flex flex-col noscript:gap-6">
-            {stops.map((stop, index) => (
-              <li
-                key={stop.id}
-                data-selected={index === selected}
-                className="flex flex-col gap-1.5 data-[selected=false]:hidden noscript:data-[selected=false]:flex"
-              >
-                <p className="text-lg font-semibold">{stop.title}</p>
-                <p className="font-mono text-[13px] font-medium text-muted">{stop.years}</p>
-                <p className="mt-1 text-[15px] leading-[1.55]">{stop.text}</p>
-                <A target={stop.link.target} className="mt-1 inline-flex min-h-11 items-center self-start text-[15px] font-semibold">
-                  {stop.link.label}
-                </A>
-              </li>
-            ))}
-          </ol>
-        </div>
+            ))
+            // The present first, as in a CV.
+            .toReversed()}
+        </fieldset>
+        <ol aria-live="polite" className="flex flex-col pt-[18px] wide:px-4 wide:pb-2 noscript:gap-6 noscript:pt-0">
+          {stops.map((stop, index) => (
+            <li
+              key={stop.id}
+              data-selected={index === selected}
+              className="flex flex-col gap-1.5 data-[selected=false]:hidden noscript:data-[selected=false]:flex"
+            >
+              <p className={`${TITLE} text-[19px] leading-[1.2] wide:text-lg`}>{stop.title}</p>
+              <p className={DATA}>{stop.years}</p>
+              <p className={TEXT}>{stop.text}</p>
+              <A target={stop.link.target} className={GO}>
+                {stop.link.label}
+              </A>
+            </li>
+          ))}
+        </ol>
       </div>
-      <p className="mt-3.5 text-sm leading-normal text-muted">{home.map.caption}</p>
-    </div>
+    </Sheet>
+  )
+}
+
+/**
+ * A picture of the hero map's opening view (see `.career-poster` in styles.css), with its
+ * credit. `children` go over it. For a `MapFrame`, or to fill a positioned box by itself.
+ */
+export function CareerPicture({ hidden = false, children }: { hidden?: boolean; children?: ReactNode }) {
+  return (
+    <>
+      <div
+        // A CSS background and not an <img>, so that the theme can choose the picture.
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+        role="img"
+        aria-label={home.map.description}
+        // Once the live map covers the picture, only the map is announced.
+        aria-hidden={hidden}
+        className="career-poster absolute inset-0"
+      >
+        {children}
+      </div>
+      {!hidden && <MapCredit links={home.map.credit} />}
+    </>
   )
 }
 
 /**
  * Three dots taking turns, one for each stop, while the map loads. Still for reduced motion.
- * On a patch of card, to stand out from the picture.
+ * In a box, to stand out from the picture, in the middle of the room the page's boxes leave.
  */
 function Loading() {
   return (
-    <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-      <div className="flex gap-2.5 border border-ink bg-card px-3.5 py-3">
+    <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center pt-(--map-top) pb-(--map-bottom)">
+      <div className="flex gap-2.5 bg-ground px-3.5 py-3">
         {stops.map((stop, index) => (
           <span
             key={stop.id}

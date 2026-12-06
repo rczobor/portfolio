@@ -1,9 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { A } from '../components/A.tsx'
-import { CareerMap } from '../components/CareerMap.tsx'
-import { COLUMN } from '../components/layout.ts'
+import { CareerSheet } from '../components/CareerMap.tsx'
+import { ContactFooter } from '../components/ContactFooter.tsx'
+import { DATA, GO, SECTION, SECTION_TITLE, TEXT, TITLE, TITLE_BOX } from '../components/layout.ts'
 import { SiteHeader } from '../components/SiteHeader.tsx'
-import { TopoBackground } from '../components/TopoBackground.tsx'
 import { home } from '../content/home.ts'
 import { pageHead } from './-page-head.ts'
 
@@ -12,109 +12,72 @@ export const Route = createFileRoute('/')({
   component: Home,
 })
 
-const BUTTON = 'inline-flex min-h-12 items-center px-[22px] text-[15px] font-semibold no-underline'
-const SECTION_LABEL = 'label border-b border-ink pb-4'
-const ROW_LINK = 'inline-flex min-h-11 items-center text-[15px] font-semibold'
+const BUTTON = 'inline-flex min-h-[52px] items-center px-[18px] text-[17px] font-bold no-underline hover:bg-ink hover:text-ground'
+const ITEM_TITLE = `${TITLE} text-[21px] leading-[1.15]`
 
 function Home() {
-  const { hero, work, projects, contact } = home
+  const { hero, work, projects } = home
   return (
-    // A grid of rows: header, hero, the other sections, contact. The background fills the
-    // first two, which is why <main> passes its rows through to this grid.
-    <div className="relative isolate grid grid-cols-[minmax(0,1fr)]">
-      <TopoBackground className="absolute inset-0 -z-10 row-span-2 row-start-1 size-full mask-[linear-gradient(#000_60%,transparent)]" />
+    <div className="relative">
+      <SiteHeader />
 
-      <div className={`row-start-1 ${COLUMN} w-full`}>
-        <SiteHeader />
-      </div>
-
-      <main id="main" className="row-span-2 row-start-2 grid grid-cols-[minmax(0,1fr)] grid-rows-subgrid">
-        <section className={`${COLUMN} flex w-full flex-wrap items-start gap-14 pt-[72px] pb-20`}>
-          <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-6">
-            <p className="label text-muted">{hero.label}</p>
-            <h1 className="text-[clamp(2.2rem,4.4vw,3.4rem)] leading-[1.06] font-bold tracking-[-0.02em] text-balance">
+      <main id="main">
+        <CareerSheet>
+          <div className={`${TITLE_BOX} gap-[18px] wide:gap-5`}>
+            <h1 className={`${TITLE} text-[33px] leading-[1.04] text-balance wide:text-[47px] wide:leading-[1.03]`}>
               {hero.headline}
             </h1>
-            <p className="text-lg leading-[1.55] text-ink-2">{hero.paragraph}</p>
-            <div className="mt-2 flex flex-wrap gap-3">
-              <A
-                target={hero.primary.target}
-                className={`${BUTTON} bg-accent text-on-accent hover:bg-ink hover:text-ground`}
-              >
+            <p className={`${DATA} wide:text-lg`}>{hero.label}</p>
+            <p className="max-w-[38rem] text-lg leading-normal">{hero.paragraph}</p>
+            <div className="flex flex-wrap gap-2.5">
+              <A target={hero.primary.target} className={`${BUTTON} bg-accent text-on-accent`}>
                 {hero.primary.label}
               </A>
-              <A target={hero.secondary.target} className={`${BUTTON} border border-ink hover:border-accent`}>
+              <A target={hero.secondary.target} className={`${BUTTON} border-2 border-ink`}>
                 {hero.secondary.label}
               </A>
             </div>
           </div>
-          <div className="min-w-0 flex-[1.5_1_520px]">
-            <CareerMap />
-          </div>
+        </CareerSheet>
+
+        <section id="work" className={`${SECTION} pt-11 wide:pt-20`}>
+          <h2 className={`${SECTION_TITLE} mb-[18px] wide:mb-7`}>{work.label}</h2>
+          {work.items.map((item) => (
+            <article
+              key={item.number}
+              className="flex flex-col gap-1.5 border-t border-ink py-5 lg:grid lg:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1.4fr)_auto] lg:gap-x-8 lg:py-6"
+            >
+              <p className={DATA}>{item.number}</p>
+              <div className="flex flex-col gap-1.5">
+                <h3 className={`${ITEM_TITLE} lg:text-2xl`}>{item.title}</h3>
+                <p className={DATA}>{item.role}</p>
+              </div>
+              <p className={TEXT}>{item.text}</p>
+              <A target={item.link.target} className={`${GO} lg:-mt-2.5`}>
+                {item.link.label}
+              </A>
+            </article>
+          ))}
         </section>
 
-        <div className={`${COLUMN} w-full`}>
-          <section id="work" className="pb-[88px]">
-            <h2 className={SECTION_LABEL}>{work.label}</h2>
-            {work.items.map((item) => (
-              <article
-                key={item.number}
-                className="grid gap-x-8 gap-y-3 border-b border-rule py-7 lg:grid-cols-[48px_minmax(0,1fr)_minmax(0,1.5fr)_7rem]"
-              >
-                <p className="pt-1.5 font-mono text-sm font-medium text-muted">{item.number}</p>
-                <div>
-                  <h3 className="mb-1.5 text-[26px] leading-tight font-bold tracking-[-0.01em]">{item.title}</h3>
-                  <p className="text-[15px] text-muted">{item.role}</p>
-                </div>
-                <p className="leading-[1.55]">{item.text}</p>
-                <A target={item.link.target} className={`${ROW_LINK} self-start justify-self-start lg:justify-self-end`}>
+        <section id="projects" className={`${SECTION} pt-9 pb-11 wide:pt-16 wide:pb-24`}>
+          <h2 className={`${SECTION_TITLE} mb-[18px] wide:mb-7`}>{projects.label}</h2>
+          <div className="md:grid md:grid-cols-3 md:gap-x-8">
+            {projects.items.map((item) => (
+              <article key={item.title} className="flex flex-col gap-1.5 border-t border-ink py-5">
+                <h3 className={ITEM_TITLE}>{item.title}</h3>
+                <p className={TEXT}>{item.text}</p>
+                <p className={DATA}>{item.stack}</p>
+                <A target={item.link.target} className={`${GO} mt-auto`}>
                   {item.link.label}
                 </A>
               </article>
             ))}
-          </section>
-
-          <section id="projects" className="pb-[88px]">
-            <h2 className={SECTION_LABEL}>{projects.label}</h2>
-            <div className="flex flex-wrap gap-6 pt-7">
-              {projects.items.map((item) => (
-                <article
-                  key={item.title}
-                  className="flex min-w-0 flex-[1_1_280px] flex-col gap-3 border border-rule bg-card p-6"
-                >
-                  <h3 className="text-xl font-bold">{item.title}</h3>
-                  <p className="text-[15px] leading-[1.55]">{item.text}</p>
-                  <p className="font-mono text-xs text-muted">{item.stack}</p>
-                  <A target={item.link.target} className={`${ROW_LINK} mt-auto self-start`}>
-                    {item.link.label}
-                  </A>
-                </article>
-              ))}
-            </div>
-          </section>
-        </div>
+          </div>
+        </section>
       </main>
 
-      <footer id="contact" className={`${COLUMN} w-full`}>
-        <div className="flex flex-wrap justify-between gap-8 border-t border-ink pt-12 pb-16">
-          <div className="min-w-0 flex-[1_1_320px]">
-            <h2 className="mb-1 text-[32px] font-bold tracking-[-0.01em]">{contact.heading}</h2>
-            <a href={`mailto:${contact.email}`} className="inline-flex min-h-11 items-center text-lg">
-              {contact.email}
-            </a>
-          </div>
-          <ul className="flex flex-col">
-            {contact.links.map((link) => (
-              <li key={link.label}>
-                <A target={link.target} className="inline-flex min-h-11 items-center">
-                  {link.label}
-                </A>
-              </li>
-            ))}
-          </ul>
-          <p className="font-mono text-[13px] leading-[1.7] text-muted">{contact.smallPrint}</p>
-        </div>
-      </footer>
+      <ContactFooter />
     </div>
   )
 }

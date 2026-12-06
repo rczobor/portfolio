@@ -1,7 +1,7 @@
 // Draws the hero map's posters in src/assets: pictures of the live map's opening view, which
-// the card shows until the map fades in over them, and keeps if it cannot load. There is one
-// for each theme, at the card's size on a phone and on a desktop: a card on a phone is too
-// narrow to label every stop, so the map labels only the selected one there.
+// the page shows until the map fades in over them, and keeps if it cannot load. There is one
+// for each theme, at the map's size on a phone and on a desktop: the map on a phone is too
+// narrow to label every stop, so it labels only the selected one there.
 //
 // The pictures come from the built site, which must have the real Mapbox token. The token
 // answers only on localhost, so the pages are opened there. Run it again when the stops, the
@@ -18,7 +18,7 @@ const BUILT = join(import.meta.dirname, '../dist/client')
 const OUTPUT = join(import.meta.dirname, '../src/assets')
 // Requests to this address are answered from the built files, and all others go out.
 const ORIGIN = 'http://localhost:4173'
-// The screens the card is drawn on: a common phone's and a common desktop's.
+// The screens the map is drawn on: a common phone's and a common desktop's.
 const SCREENS = [
   { suffix: '', viewport: { width: 412, height: 1200 } },
   { suffix: '-wide', viewport: { width: 1280, height: 900 } },
@@ -46,7 +46,7 @@ for (const theme of THEMES) {
     // Once the page is ready: the map waits for the visitor to do something, and input
     // before its code has arrived goes unseen.
     await page.goto(ORIGIN, { waitUntil: 'networkidle' })
-    await page.mouse.move(1, 1)
+    await page.mouse.move(8, 8)
     const map = page.locator('[data-live] .mapboxgl-map')
     await map.waitFor({ timeout: 60_000 }).catch((error: unknown) => {
       throw new Error('The map did not load. Is the site built with the real token?', { cause: error })

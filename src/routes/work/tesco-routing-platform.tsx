@@ -1,8 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { A } from '../../components/A.tsx'
+import { ContactFooter } from '../../components/ContactFooter.tsx'
 import { EditorFigure } from '../../components/EditorFigure.tsx'
-import { COLUMN } from '../../components/layout.ts'
-import { RoutingDemo } from '../../components/RoutingDemo.tsx'
+import { BOX, CONDENSED, DATA, GO, SECTION, SECTION_TITLE, TITLE } from '../../components/layout.ts'
+import { RoutingSheet } from '../../components/RoutingDemo.tsx'
 import { SiteHeader } from '../../components/SiteHeader.tsx'
 import { caseStudy } from '../../content/case-study.ts'
 import { CASE_STUDY } from '../../content/site.ts'
@@ -13,31 +14,34 @@ export const Route = createFileRoute('/work/tesco-routing-platform')({
   component: CaseStudy,
 })
 
-const HEADING = 'mb-3.5 text-[26px] leading-tight font-bold tracking-[-0.01em]'
-const BODY = 'text-[17px] leading-[1.65]'
+const HEADING = `${SECTION_TITLE} mb-3`
+const BODY = 'text-lg leading-[1.55]'
 
 function CaseStudy() {
-  const { back, figures, facts, problem, built, demo, decisions, bug, footer } = caseStudy
+  const { back, figures, facts, problem, built, decisions, bug, footer } = caseStudy
   return (
-    <div className={COLUMN}>
+    <div className="relative">
       <SiteHeader />
 
       <main id="main">
-        <div className="flex flex-col items-start gap-5 pt-14 pb-12">
-          <A target={back.target} className="label inline-flex min-h-11 items-center text-muted no-underline">
-            {back.label}
-          </A>
-          <h1 className="max-w-[900px] text-[clamp(2.2rem,4.4vw,3.4rem)] leading-[1.06] font-bold tracking-[-0.02em]">
-            {caseStudy.headline}
-          </h1>
-          <p className="max-w-[760px] text-xl leading-normal text-ink-2">{caseStudy.introduction}</p>
-        </div>
+        {/* The page opens on the demo: the idea first, then the story of the real thing. */}
+        <RoutingSheet>
+          <div
+            className={`${BOX} flex flex-col gap-3 px-[26px] pt-3 wide:col-start-1 wide:row-start-2 wide:mt-6 wide:self-end wide:px-8 wide:pt-5 wide:pb-[34px]`}
+          >
+            <A target={back.target} className={`${CONDENSED} inline-flex min-h-11 items-center self-start text-[17px] text-muted no-underline`}>
+              {back.label}
+            </A>
+            <h1 className={`${TITLE} text-[35px] leading-[1.04] text-balance wide:text-[44px]`}>{caseStudy.headline}</h1>
+            <p className="max-w-[38rem] text-lg leading-normal">{caseStudy.introduction}</p>
+          </div>
+        </RoutingSheet>
 
-        <ul className="flex flex-wrap border-y border-ink">
+        <ul className={`${SECTION} mt-7 flex flex-col md:flex-row md:gap-x-8 wide:mt-16`}>
           {figures.map((item) => (
-            <li key={item.label} className="min-w-0 flex-[1_1_220px] py-6 pr-6">
-              <p className="text-3xl leading-tight font-bold tracking-[-0.02em]">{item.figure}</p>
-              <p className="mt-1.5 text-[15px] text-muted">{item.label}</p>
+            <li key={item.label} className="flex min-w-0 flex-1 flex-col gap-1 border-t border-ink py-4 last:border-b md:border-b">
+              <p className={`${TITLE} text-[23px] leading-[1.1] wide:text-[27px]`}>{item.figure}</p>
+              <p className={DATA}>{item.label}</p>
             </li>
           ))}
         </ul>
@@ -47,19 +51,19 @@ function CaseStudy() {
           before the story, and a screen reader reads them there too. The reversed row keeps
           them on the right, beside the story, where there is room for both.
         */}
-        <div className="flex flex-row-reverse flex-wrap gap-16 pt-16 pb-[72px]">
+        <div className={`${SECTION} flex flex-row-reverse flex-wrap gap-x-16 gap-y-9 pt-9 pb-11 wide:pt-16 wide:pb-24`}>
           <aside className="min-w-0 flex-[1_1_260px]">
-            <dl className="flex flex-col gap-6 text-[15px] leading-[1.55]">
+            <dl className="flex flex-col gap-4">
               {facts.map((fact) => (
                 <div key={fact.label}>
-                  <dt className="label mb-1.5 text-xs text-muted">{fact.label}</dt>
-                  <dd>{fact.value}</dd>
+                  <dt className={`${DATA} text-base`}>{fact.label}</dt>
+                  <dd className="mt-0.5 text-[17px] leading-normal">{fact.value}</dd>
                 </div>
               ))}
             </dl>
           </aside>
 
-          <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-12">
+          <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-9 wide:gap-14">
             <section>
               <h2 className={HEADING}>{problem.heading}</h2>
               <p className={BODY}>{problem.text}</p>
@@ -72,18 +76,12 @@ function CaseStudy() {
             </section>
 
             <section>
-              <h2 className={HEADING}>{demo.heading}</h2>
-              <p className={`${BODY} mb-5`}>{demo.text}</p>
-              <RoutingDemo />
-            </section>
-
-            <section>
-              <h2 className={`${HEADING} mb-5`}>{decisions.heading}</h2>
-              <div className="border-b border-rule">
+              <h2 className={`${HEADING} mb-[18px]`}>{decisions.heading}</h2>
+              <div className="border-b border-ink">
                 {decisions.items.map((item) => (
-                  <div key={item.title} className="flex flex-wrap gap-x-8 gap-y-2 border-t border-rule py-[18px]">
-                    <h3 className="flex-[1_1_200px] text-[17px] font-bold">{item.title}</h3>
-                    <p className="min-w-0 flex-[2_1_340px] leading-[1.6]">{item.text}</p>
+                  <div key={item.title} className="flex flex-wrap gap-x-8 gap-y-1.5 border-t border-ink py-4">
+                    <h3 className={`${TITLE} flex-[1_1_220px] text-[19px] leading-[1.2]`}>{item.title}</h3>
+                    <p className="min-w-0 flex-[2_1_340px] text-[17px] leading-normal">{item.text}</p>
                   </div>
                 ))}
               </div>
@@ -97,17 +95,19 @@ function CaseStudy() {
                 {bug.after}
               </p>
             </section>
+
+            <nav className="flex flex-wrap justify-between gap-x-6 border-t border-ink pt-2">
+              {footer.map((link) => (
+                <A key={link.label} target={link.target} className={GO}>
+                  {link.label}
+                </A>
+              ))}
+            </nav>
           </div>
         </div>
       </main>
 
-      <footer className="flex flex-wrap justify-between gap-x-6 border-t border-ink pt-6 pb-16 text-[17px] font-semibold">
-        {footer.map((link) => (
-          <A key={link.label} target={link.target} className="inline-flex min-h-11 items-center">
-            {link.label}
-          </A>
-        ))}
-      </footer>
+      <ContactFooter />
     </div>
   )
 }

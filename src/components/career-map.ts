@@ -1,4 +1,4 @@
-// The live map in the hero card: the stops and the route between them. It opens on one
+// The live map that opens the home page: the stops and the route between them. It opens on one
 // still view across the avenue with every stop in it. Choosing a stop glides the camera
 // down to it while the route draws as far as that stop. See map-base.ts for what it shares
 // with the other map and why it loads the way it does.
@@ -8,6 +8,7 @@ import { bearing, distance } from '../content/geo.ts'
 import { home, type Stop, stops } from '../content/home.ts'
 import { legs, stopProgress } from '../content/route.ts'
 import { addRoute, ease, element, reducedMotion, type Route, startMap } from './map-base.ts'
+import { mapInsets } from './map-insets.ts'
 
 const lngLat = ({ coordinates }: Stop): [number, number] => [coordinates.longitude, coordinates.latitude]
 
@@ -49,8 +50,6 @@ const CLOSE_PITCH = 62
  * same at each stop, a move between them never swings the camera round.
  */
 const CLOSE_TURN = 24
-/** How far below the middle a chosen stop sits, as a share of the map's height. */
-const CLOSE_DROP = 0.3
 /** At most how far a move between stops rises, in zoom levels, and tips the camera, in degrees. */
 const RISE = 0.9
 const TIP = 14
@@ -62,47 +61,47 @@ const ENDS = POINTS.flatMap((from, index) => POINTS.slice(index + 1).map((to) =>
 /** Which way the avenue runs, from its southern end. */
 const AVENUE = bearing(ENDS[0], ENDS[1])
 
-type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: number; top: number; right: number }
+/** The room kept clear on each side of the map, in pixels, which moves what the camera looks at. */
+type Padding = { top: number; right: number; bottom: number; left: number }
+type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: number; padding: Padding }
 
 /**
- * The one view: every stop in the picture, with the route running up it from left to right.
- * It is worked out from the stops and the size of the map, so a new stop or a narrower
- * screen needs nothing here.
+ * The one view: every stop in the picture, with the route running up it from left to right,
+ * in the room the page's boxes leave (see `mapInsets`). It is worked out from the stops and
+ * the size of the map, so a new stop or a narrower screen needs nothing here.
  */
 function overview(container: HTMLElement): Camera {
   const [south, north] = ENDS
   const center: [number, number] = [(south[0] + north[0]) / 2, (south[1] + north[1]) / 2]
   const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
-  const right = container.clientWidth < LABEL_ALL * rem ? LABEL_ROOM : 0
-  const metresPerPixel = distance(south, north) / ((container.clientWidth - right) * SPAN)
+  const insets = mapInsets(container)
+  const right = insets.right + (container.clientWidth < LABEL_ALL * rem ? LABEL_ROOM : 0)
+  const metresPerPixel = distance(south, north) / ((container.clientWidth - insets.left - right) * SPAN)
   const latitude = (center[1] * Math.PI) / 180
   return {
     center,
     zoom: Math.log2((EQUATOR_METRES_PER_PIXEL * Math.cos(latitude)) / metresPerPixel),
     pitch: PITCH,
     bearing: AVENUE - SLANT,
-    top: 0,
-    right,
+    padding: { ...insets, right },
   }
 }
 
-/** Close to a stop, with the avenue running on beyond it. */
+/**
+ * Close to a stop, with the avenue running on beyond it. The stop sits in the middle of the
+ * room the boxes leave, and of what more is to be kept clear this close (`--close-*`).
+ */
 function closeUp(index: number, container: HTMLElement): Camera {
+  const insets = mapInsets(container)
+  const close = mapInsets(container, 'close')
   return {
     center: POINTS[index],
     zoom: CLOSE_ZOOM,
     pitch: CLOSE_PITCH,
     bearing: AVENUE - CLOSE_TURN,
-    top: container.clientHeight * CLOSE_DROP,
-    right: 0,
+    padding: { ...insets, bottom: insets.bottom + close.bottom, left: insets.left + close.left },
   }
 }
-
-/**
- * A camera as Mapbox takes it. The drop and the room for a label are padding, which moves the
- * centre down and to the left of the picture.
- */
-const toMapbox = ({ top, right, ...camera }: Camera) => ({ ...camera, padding: { top, bottom: 0, left: 0, right } })
 
 /** A move takes longer the farther it goes, in milliseconds. */
 const moveTime = (metres: number) => Math.min(Math.max(1400 + metres * 0.45, 1600), 2800)
@@ -110,27 +109,27 @@ const moveTime = (metres: number) => Math.min(Math.max(1400 + metres * 0.45, 160
 /** A numbered dot with the stop's name and years beside it. */
 function createMarker(stop: Stop, index: number, onSelect: (index: number) => void) {
   // For the pointer only: the buttons under the map are the control everyone can use.
-  const marker = element('div', 'group flex cursor-pointer items-center gap-1.5 data-selected:z-10')
+  const marker = element('div', 'group flex cursor-pointer items-center gap-1.5 font-sans data-selected:z-10')
   marker.setAttribute('aria-hidden', 'true')
   const [name, years] = stop.marker
   const label = element(
     'span',
     // On a narrow map the labels would cover each other, so only the selected stop keeps
     // its label there. Close to a stop, the others are far off and keep only their dots.
-    'hidden border border-ink bg-card px-1.5 py-0.5 font-mono text-[11px] leading-tight font-medium text-ink group-data-selected:block @md:block @md:group-data-far:hidden',
+    'hidden bg-ground px-1.5 py-0.5 font-stretch-condensed text-[13px] leading-tight font-semibold text-ink group-data-selected:block @md:block @md:group-data-far:hidden',
     name,
   )
   label.append(element('span', 'block text-muted', years))
   const dot = element(
     'span',
-    'relative grid size-6 place-items-center rounded-full bg-ink font-sans text-[11px] font-bold text-ground group-data-selected:bg-accent group-data-selected:text-on-accent',
+    'relative grid size-[26px] place-items-center rounded-full border-2 border-ink bg-ground text-sm font-bold text-ink group-data-selected:border-ground group-data-selected:bg-accent group-data-selected:text-on-accent',
     String(index + 1),
   )
-  dot.append(element('span', 'pointer-events-none absolute inset-0 rounded-full border-2 border-accent opacity-0'))
+  dot.append(element('span', 'pointer-events-none absolute -inset-0.5 rounded-full border-2 border-accent opacity-0'))
   marker.append(dot, label)
   marker.addEventListener('click', () => onSelect(index))
   // Anchored so that the dot, not the label, sits on the place.
-  return new Marker({ element: marker, anchor: 'left', offset: [-12, 0] }).setLngLat(POINTS[index])
+  return new Marker({ element: marker, anchor: 'left', offset: [-13, 0] }).setLngLat(POINTS[index])
 }
 
 type Options = {
@@ -170,7 +169,7 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
   let chosen: number | undefined
   let route: Route | undefined
   let flight = 0
-  const { top: _, right: __, ...opening } = overview(container)
+  const { padding: _, ...opening } = overview(container)
 
   const live = startMap(container, {
     token: options.token,
@@ -187,9 +186,9 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
       // stop up close first, which compiles them now, and then returns to its opening view.
       // Measured: the first stop's close-up needs every shader that the others and the
       // moves between them do.
-      map.jumpTo(toMapbox(closeUp(0, container)))
+      map.jumpTo(closeUp(0, container))
       map.once('idle', () => {
-        map.jumpTo(toMapbox(overview(container)))
+        map.jumpTo(overview(container))
         map.once('idle', show)
       })
     },
@@ -225,18 +224,18 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
     // Fetches the ground around each stop and on the way there, ahead of a move. Not for
     // cuts: Mapbox makes every move a cut under reduced motion, and a preload one then fails.
     if (reducedMotion.matches) return
-    for (const index of POINTS.keys()) map.easeTo({ ...toMapbox(closeUp(index, container)), preloadOnly: true })
+    for (const index of POINTS.keys()) map.easeTo({ ...closeUp(index, container), preloadOnly: true })
   }
 
   function current(): Camera {
     const { lng, lat } = map.getCenter()
+    const { top = 0, right = 0, bottom = 0, left = 0 } = map.getPadding()
     return {
       center: [lng, lat],
       zoom: map.getZoom(),
       pitch: map.getPitch(),
       bearing: map.getBearing(),
-      top: map.getPadding().top ?? 0,
-      right: map.getPadding().right ?? 0,
+      padding: { top, right, bottom, left },
     }
   }
 
@@ -274,16 +273,18 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
       const along = ease(t)
       const arc = Math.sin(Math.PI * t) * height
       const between = (a: number, b: number) => a + (b - a) * along
-      map.jumpTo(
-        toMapbox({
-          center: [between(from.center[0], to.center[0]), between(from.center[1], to.center[1])],
-          zoom: between(from.zoom, to.zoom) - RISE * arc,
-          pitch: between(from.pitch, to.pitch) - TIP * arc,
-          bearing: from.bearing + turn * along,
-          top: between(from.top, to.top),
-          right: between(from.right, to.right),
-        }),
-      )
+      map.jumpTo({
+        center: [between(from.center[0], to.center[0]), between(from.center[1], to.center[1])],
+        zoom: between(from.zoom, to.zoom) - RISE * arc,
+        pitch: between(from.pitch, to.pitch) - TIP * arc,
+        bearing: from.bearing + turn * along,
+        padding: {
+          top: between(from.padding.top, to.padding.top),
+          right: between(from.padding.right, to.padding.right),
+          bottom: between(from.padding.bottom, to.padding.bottom),
+          left: between(from.padding.left, to.padding.left),
+        },
+      })
       if (t < 1) flight = requestAnimationFrame(step)
       else ring()
     }
@@ -303,7 +304,7 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
     markSelected()
     const to = closeUp(selected, container)
     if (reducedMotion.matches) {
-      map.jumpTo(toMapbox(to))
+      map.jumpTo(to)
       route?.drawTo(PROGRESS[selected], 0)
       return
     }
@@ -324,7 +325,7 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
   map.on('resize', () => {
     if (!shown) return
     cancelAnimationFrame(flight)
-    map.jumpTo(toMapbox(target()))
+    map.jumpTo(target())
   })
   map.once('remove', () => cancelAnimationFrame(flight))
 

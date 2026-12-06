@@ -2,7 +2,7 @@ import { type ReactNode, type RefObject, useEffect, useEffectEvent, useRef, useS
 import { whenIdle } from './when-idle.ts'
 
 const TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
-/** A map loads once its card is this close to the screen. */
+/** A map loads once it is this close to the screen. */
 const NEAR = '300px'
 
 /** Mapbox GL JS draws with WebGL 2 and nothing less. */
@@ -20,7 +20,11 @@ const firstInput =
   typeof window === 'undefined'
     ? undefined
     : new Promise<void>((resolve) => {
-        function done() {
+        function done(event: Event) {
+          // A browser sends a move of its own when the page changes under a pointer at rest,
+          // as the map's picture does under the corner where a pointer starts. Only a move
+          // that goes somewhere is the visitor's.
+          if (event instanceof PointerEvent && event.type === 'pointermove' && !event.movementX && !event.movementY) return
           for (const type of INPUT) removeEventListener(type, done, true)
           resolve()
         }
@@ -106,18 +110,18 @@ type Props = {
   live: boolean
 }
 
-/** A poster with the live map over it, once there is one. */
+/** A poster with the live map over it, once there is one. It fills the room it is given. */
 export function MapFrame({ poster, containerRef, live }: Props) {
   return (
-    <div className="relative">
+    <div className="relative size-full">
       {poster}
       {/* Mapbox positions its container itself, so the fade lives on a wrapper. */}
       <div
         data-live={live || undefined}
         className="@container invisible absolute inset-0 opacity-0 transition-opacity duration-700 data-live:visible data-live:opacity-100 motion-reduce:transition-none"
       >
-        {/* `outline-color` is how the map reads the accent colour. */}
-        <div ref={containerRef} className="size-full outline-accent" />
+        {/* `outline-color` and `background-color` are how the map reads the theme's colours. */}
+        <div ref={containerRef} className="size-full bg-ground outline-accent" />
       </div>
     </div>
   )

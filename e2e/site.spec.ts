@@ -9,7 +9,7 @@ const PAGES = [
   { path: CASE_STUDY, title: caseStudy.title, description: caseStudy.description, headline: caseStudy.headline },
 ]
 // The ground colour of each theme, as the browser reports it.
-const GROUND = { light: 'rgb(246, 247, 244)', dark: 'rgb(14, 17, 19)' }
+const GROUND = { light: 'rgb(255, 255, 255)', dark: 'rgb(15, 17, 20)' }
 
 // The tests never reach Mapbox. The build they run against has a made-up token, and this
 // answers the map's requests itself: an empty style in place of the real one, nothing else.
@@ -264,12 +264,19 @@ test.describe('the live map', () => {
     expectNoErrors()
   })
 
-  /** How far a stop's dot is from the middle of the map, across it, as a share of its width. */
-  async function offCentre(page: Page, index: number) {
+  /**
+   * How far a stop's dot is from the middle of the map, across it, as a share of its width.
+   * With `close`, from the middle of the room the map keeps clear of the page's boxes when it
+   * is close to a stop.
+   */
+  async function offCentre(page: Page, index: number, { close = true } = {}) {
     const map = await liveMap(page).boundingBox()
     const dot = await liveMap(page).getByText(String(index + 1), { exact: true }).boundingBox()
     if (!map || !dot) throw new Error('The map or the dot is not on screen.')
-    return Math.abs(dot.x + dot.width / 2 - (map.x + map.width / 2)) / map.width
+    const left = await liveMap(page)
+      .locator('.mapboxgl-map')
+      .evaluate((container) => Number.parseFloat(getComputedStyle(container).getPropertyValue('--close-left')))
+    return Math.abs(dot.x + dot.width / 2 - (map.x + (map.width + (close ? left : 0)) / 2)) / map.width
   }
 
   test('moves to a chosen stop, the one already chosen too', async ({ page }) => {
@@ -278,7 +285,7 @@ test.describe('the live map', () => {
     const index = stops.length - 1
     await expect(button(page, stops[index])).toHaveAttribute('aria-pressed', 'true')
     // Over the whole route, the last stop is well off the middle.
-    expect(await offCentre(page, index)).toBeGreaterThan(0.1)
+    expect(await offCentre(page, index, { close: false })).toBeGreaterThan(0.1)
     await button(page, stops[index]).click()
     await expect.poll(() => offCentre(page, index), { timeout: 5000 }).toBeLessThan(0.02)
   })
@@ -376,11 +383,11 @@ test.describe('the routing demo', () => {
     await expect(readout(page, demo.readouts.allowed)).toBeHidden()
   }
 
-  test('loads its map only when it comes near, and follows the selector', async ({ page }) => {
+  test('loads its map once the visitor does something, and follows the selector', async ({ page }) => {
     const expectNoErrors = await openWithoutErrors(page, CASE_STUDY)
-    // It starts further down than a screen and a bit, so nothing has loaded yet.
+    // It opens the page, but waits for the visitor all the same.
     await expect(page.locator('.mapboxgl-canvas')).toHaveCount(0)
-    await button(page, van).scrollIntoViewIfNeeded()
+    await page.mouse.move(8, 8)
     await expect(liveMap(page)).toBeVisible()
     await expect(page.getByRole('region', { name: demo.description })).toBeVisible()
     await expect(drawing(page)).toHaveCount(0)
@@ -393,7 +400,7 @@ test.describe('the routing demo', () => {
       HTMLCanvasElement.prototype.getContext = () => null
     })
     const expectNoErrors = await openWithoutErrors(page, CASE_STUDY)
-    await button(page, van).scrollIntoViewIfNeeded()
+    await page.mouse.move(8, 8)
     // Long enough for the map to have loaded, had it been going to.
     await page.waitForTimeout(500)
     await expect(liveMap(page)).toBeHidden()
@@ -467,85 +474,15 @@ test('a link to a section of the other page lands on that section', async ({ pag
 
 test("the case study's facts come before the story on a phone and beside it on a desktop", async ({ page, isMobile }) => {
   await page.goto(CASE_STUDY)
-  // A screen reader reads them where a phone shows them, before the first section.
-  expect(await page.locator('main').locator('aside, h2').first().evaluate((element) => element.tagName)).toBe('ASIDE')
+  // A screen reader reads them where a phone shows them, before the story.
+  const order = await page
+    .locator('main')
+    .locator('aside, h2')
+    .evaluateAll((elements) => elements.map((element) => (element.tagName === 'ASIDE' ? 'facts' : element.textContent)))
+  expect(order.indexOf('facts')).toBe(order.indexOf(caseStudy.problem.heading) - 1)
   const facts = await page.getByRole('complementary').boundingBox()
   const story = await page.getByRole('heading', { name: caseStudy.problem.heading }).boundingBox()
   if (!facts || !story) throw new Error('The facts or the story are not on screen.')
   if (isMobile) expect(facts.y + facts.height).toBeLessThan(story.y)
   else expect(facts.x).toBeGreaterThan(story.x + story.width)
-})
-
-test.describe('the background', () => {
-  type Counted = typeof globalThis & { backgroundDraws: number }
-
-  /** Counts the frames the background draws, by wrapping WebGL's draw call before the page loads. */
-  async function countDraws(page: Page) {
-    await page.addInitScript(() => {
-      const counted = globalThis as Counted
-      const draw = WebGLRenderingContext.prototype.drawArrays
-      counted.backgroundDraws = 0
-      WebGLRenderingContext.prototype.drawArrays = function (...args) {
-        counted.backgroundDraws++
-        draw.apply(this, args)
-      }
-    })
-    return () => page.evaluate(() => (globalThis as Counted).backgroundDraws)
-  }
-
-  /** How many frames are drawn over a short wait, once anything in flight has settled. */
-  async function drawnMeanwhile(page: Page, draws: () => Promise<number>) {
-    await page.waitForTimeout(300)
-    const before = await draws()
-    await page.waitForTimeout(300)
-    return (await draws()) - before
-  }
-
-  const background = (page: Page) => page.locator('canvas[data-ready]')
-
-  test('animates only while it is on screen and the tab is showing', async ({ page }) => {
-    const draws = await countDraws(page)
-    const expectNoErrors = await openWithoutErrors(page, '/')
-    await expect(background(page)).toBeVisible()
-    expect(await drawnMeanwhile(page, draws)).toBeGreaterThan(0)
-
-    await page.getByRole('heading', { name: home.contact.heading }).scrollIntoViewIfNeeded()
-    await expect(background(page)).not.toBeInViewport()
-    expect(await drawnMeanwhile(page, draws)).toBe(0)
-
-    await page.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded()
-    expect(await drawnMeanwhile(page, draws)).toBeGreaterThan(0)
-
-    await page.evaluate(() => {
-      Object.defineProperty(document, 'hidden', { value: true, configurable: true })
-      document.dispatchEvent(new Event('visibilitychange'))
-    })
-    expect(await drawnMeanwhile(page, draws)).toBe(0)
-    expectNoErrors()
-  })
-
-  test('is one still frame for a visitor who prefers reduced motion', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    const draws = await countDraws(page)
-    const expectNoErrors = await openWithoutErrors(page, '/')
-    await expect(background(page)).toBeVisible()
-    expect(await draws()).toBeGreaterThan(0)
-
-    // Neither time nor the pointer redraws it.
-    await page.mouse.move(200, 300)
-    expect(await drawnMeanwhile(page, draws)).toBe(0)
-    expectNoErrors()
-  })
-
-  test('is simply absent without WebGL', async ({ page }) => {
-    await page.addInitScript(() => {
-      HTMLCanvasElement.prototype.getContext = () => null
-    })
-    const expectNoErrors = await openWithoutErrors(page, '/')
-    await expect(page.getByRole('heading', { level: 1, name: home.hero.headline })).toBeVisible()
-    // Long enough for the shader to have loaded and found nothing to draw on.
-    await page.waitForTimeout(500)
-    await expect(background(page)).toHaveCount(0)
-    expectNoErrors()
-  })
 })
