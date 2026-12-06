@@ -198,6 +198,30 @@ test.describe('the live map', () => {
     expect(await shown()).toContain('career-poster-light')
   })
 
+  test("gives Mapbox's credit in words, clear of its logo, as its picture does", async ({ page }) => {
+    // A style whose one source carries the real one's credit.
+    const credit = [
+      '<a href="https://www.mapbox.com/about/maps/">© Mapbox</a>',
+      '<a href="https://www.openstreetmap.org/about/">© OpenStreetMap</a>',
+      '<a class="mapbox-improve-map" href="https://apps.mapbox.com/feedback/">Improve this map</a>',
+    ].join(' ')
+    await page.route(/\/styles\/v1\//, (route) =>
+      route.fulfill({
+        json: {
+          version: 8,
+          sources: { streets: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: credit } },
+          layers: [{ id: 'streets', type: 'circle', source: 'streets' }],
+        },
+      }),
+    )
+    await openMap(page)
+    await expect(liveMap(page).getByRole('link', { name: 'Improve this map' })).toBeVisible()
+    const words = await liveMap(page).locator('.mapboxgl-ctrl-attrib').boundingBox()
+    const logo = await liveMap(page).locator('.mapboxgl-ctrl-logo').boundingBox()
+    if (!words || !logo) throw new Error('The credit or the logo is not on screen.')
+    expect(words.x).toBeGreaterThan(logo.x + logo.width)
+  })
+
   test('shows that it is loading from the first input until it is there', async ({ page }) => {
     // The map's code arrives only when the test lets it.
     let release = () => {}
