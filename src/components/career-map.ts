@@ -3,7 +3,7 @@
 // down to it while the route draws as far as that stop. See map-base.ts for what it shares
 // with the other map and why it loads the way it does.
 
-import { Marker } from 'mapbox-gl/esm'
+import { AttributionControl, Marker } from 'mapbox-gl/esm'
 import { bearing, distance } from '../content/geo.ts'
 import { home, type Stop, stops } from '../content/home.ts'
 import { legs, stopProgress } from '../content/route.ts'
@@ -154,7 +154,8 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
   const live = startMap(container, {
     token: options.token,
     title: home.map.description,
-    view: { ...opening, maxPitch: CLOSE_PITCH },
+    // Mapbox's credit, added below.
+    view: { ...opening, maxPitch: CLOSE_PITCH, attributionControl: false },
     onStyle: (map) => {
       route = addRoute(map, 'route', legs.flat(), SIDE)
     },
@@ -175,6 +176,9 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
   })
   if (!live) return null
   const { map } = live
+  // The credit is always in words, which Mapbox asks of a picture of its map. On a small map
+  // it would otherwise fold behind a button, and change as the map took over from its picture.
+  map.addControl(new AttributionControl({ compact: false }))
 
   const markers = stops.map((stop, index) =>
     createMarker(stop, index, (index) => {

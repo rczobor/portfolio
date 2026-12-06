@@ -123,6 +123,22 @@
     }
   }
 
+  /*
+   * Mapbox's credit stays clear of its logo in the other corner, which ends 94 px from the
+   * left edge. On a narrow map it takes two lines, or more, the breaks between its links.
+   */
+  .mapboxgl-ctrl-bottom-right {
+    max-width: calc(100% - 104px);
+  }
+  .mapboxgl-ctrl-attrib a {
+    white-space: nowrap;
+  }
+  @container (width < 28rem) {
+    .mapbox-improve-map {
+      display: block;
+    }
+  }
+
   /* The live map clips whatever lies outside it, so its focus ring sits inside the edge. */
   .mapboxgl-canvas:focus-visible {
     outline-offset: -5px;

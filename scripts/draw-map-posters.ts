@@ -52,9 +52,6 @@ for (const theme of THEMES) {
       throw new Error('The map did not load. Is the site built with the real token?', { cause: error })
     })
     await page.evaluate(() => document.fonts.ready)
-    // Mapbox asks a picture of its map to show its credit in words. The live map folds it
-    // behind a button on a small map, which does nothing in a picture, so it is unfolded.
-    await map.locator('.mapboxgl-ctrl-attrib').evaluate((credit) => credit.classList.add('mapboxgl-compact-show'))
     const png = await map.screenshot()
     const webp = await page.evaluate(
       async ({ png, quality }) => {
