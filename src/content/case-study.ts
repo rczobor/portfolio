@@ -6,7 +6,8 @@ export const caseStudy = {
   title: "A live map of Tesco's own road rules | Róbert Czobor",
   description:
     "How I built the map-management tool behind Tesco's routing platform: the problem, the decisions and one bug.",
-  back: { label: '← All work · 01', target: { to: '/' } },
+  // Both ways back land on the work list, where a page transition returns the header to its row.
+  back: { label: '← All work · 01', target: { to: '/', hash: 'work' } },
   headline: "A live map of Tesco's own road rules",
   introduction:
     "I lead the frontend of Tesco's routing platform: the tool planners use to keep the company's own road rules on a commercial base map, and the routes that depend on them.",
@@ -97,7 +98,7 @@ export const caseStudy = {
     after: '.',
   },
   footer: [
-    { label: '← All work', target: { to: '/' } },
+    { label: '← All work', target: { to: '/', hash: 'work' } },
     {
       label: 'Next: iShares fund screener →',
       target: { href: 'https://www.ishares.com/us/products/etf-investments' },

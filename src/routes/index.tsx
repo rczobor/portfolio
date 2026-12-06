@@ -5,6 +5,7 @@ import { COLUMN } from '../components/layout.ts'
 import { SiteHeader } from '../components/SiteHeader.tsx'
 import { TopoBackground } from '../components/TopoBackground.tsx'
 import { home } from '../content/home.ts'
+import { CASE_STUDY } from '../content/site.ts'
 import { pageHead } from './-page-head.ts'
 
 export const Route = createFileRoute('/')({
@@ -71,6 +72,8 @@ function Home() {
             {work.items.map((item) => (
               <article
                 key={item.number}
+                // A page transition moves this row into the case study's header (see router.tsx).
+                data-carried={item.link.target === CASE_STUDY ? 'case-study' : undefined}
                 className="grid gap-x-8 gap-y-3 border-b border-rule py-7 lg:grid-cols-[48px_minmax(0,1fr)_minmax(0,1.5fr)_7rem]"
               >
                 <p className="pt-1.5 font-mono text-sm font-medium text-muted">{item.number}</p>
