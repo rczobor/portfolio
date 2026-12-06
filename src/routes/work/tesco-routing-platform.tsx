@@ -42,7 +42,23 @@ function CaseStudy() {
           ))}
         </ul>
 
-        <div className="flex flex-wrap gap-16 pt-16 pb-[72px]">
+        {/*
+          The facts come first, so that where the columns stack, as on a phone, they show
+          before the story, and a screen reader reads them there too. The reversed row keeps
+          them on the right, beside the story, where there is room for both.
+        */}
+        <div className="flex flex-row-reverse flex-wrap gap-16 pt-16 pb-[72px]">
+          <aside className="min-w-0 flex-[1_1_260px]">
+            <dl className="flex flex-col gap-6 text-[15px] leading-[1.55]">
+              {facts.map((fact) => (
+                <div key={fact.label}>
+                  <dt className="label mb-1.5 text-xs text-muted">{fact.label}</dt>
+                  <dd>{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </aside>
+
           <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-12">
             <section>
               <h2 className={HEADING}>{problem.heading}</h2>
@@ -82,17 +98,6 @@ function CaseStudy() {
               </p>
             </section>
           </div>
-
-          <aside className="min-w-0 flex-[1_1_260px]">
-            <dl className="flex flex-col gap-6 text-[15px] leading-[1.55]">
-              {facts.map((fact) => (
-                <div key={fact.label}>
-                  <dt className="label mb-1.5 text-xs text-muted">{fact.label}</dt>
-                  <dd>{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </aside>
         </div>
       </main>
 
