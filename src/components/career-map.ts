@@ -19,13 +19,24 @@ const PROGRESS = stopProgress(legs)
 const PITCH = 55
 /** The route runs up the picture at this angle from upright, in degrees. */
 const SLANT = 46
-/** How much of the map's width the two stops farthest apart span, seen from above. */
+/**
+ * How much of the map's width, less any room kept for a label, the two stops farthest apart
+ * span, seen from above.
+ */
 const SPAN = 0.8
 /**
  * The route keeps this many pixels to the right of its way, as traffic does. It goes down the
  * avenue and comes back up it, and would otherwise cover itself.
  */
 const SIDE = 4
+/**
+ * A narrow map labels only the selected stop (see createMarker), and keeps this many pixels
+ * on its right for that label, so that the stop at the right-hand end of the route keeps its
+ * label in the picture. A wider map has room to spare.
+ */
+const LABEL_ROOM = 48
+/** The width from which a map labels every stop, in rem: `@md` in createMarker. */
+const LABEL_ALL = 28
 /** What one pixel covers at zoom 0 on the equator, in metres. */
 const EQUATOR_METRES_PER_PIXEL = 78271.5
 
@@ -51,7 +62,7 @@ const ENDS = POINTS.flatMap((from, index) => POINTS.slice(index + 1).map((to) =>
 /** Which way the avenue runs, from its southern end. */
 const AVENUE = bearing(ENDS[0], ENDS[1])
 
-type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: number; top: number }
+type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: number; top: number; right: number }
 
 /**
  * The one view: every stop in the picture, with the route running up it from left to right.
@@ -61,7 +72,9 @@ type Camera = { center: [number, number]; zoom: number; pitch: number; bearing: 
 function overview(container: HTMLElement): Camera {
   const [south, north] = ENDS
   const center: [number, number] = [(south[0] + north[0]) / 2, (south[1] + north[1]) / 2]
-  const metresPerPixel = distance(south, north) / (container.clientWidth * SPAN)
+  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+  const right = container.clientWidth < LABEL_ALL * rem ? LABEL_ROOM : 0
+  const metresPerPixel = distance(south, north) / ((container.clientWidth - right) * SPAN)
   const latitude = (center[1] * Math.PI) / 180
   return {
     center,
@@ -69,6 +82,7 @@ function overview(container: HTMLElement): Camera {
     pitch: PITCH,
     bearing: AVENUE - SLANT,
     top: 0,
+    right,
   }
 }
 
@@ -80,11 +94,15 @@ function closeUp(index: number, container: HTMLElement): Camera {
     pitch: CLOSE_PITCH,
     bearing: AVENUE - CLOSE_TURN,
     top: container.clientHeight * CLOSE_DROP,
+    right: 0,
   }
 }
 
-/** A camera as Mapbox takes it. The drop is padding, which moves the centre down the picture. */
-const toMapbox = ({ top, ...camera }: Camera) => ({ ...camera, padding: { top, bottom: 0, left: 0, right: 0 } })
+/**
+ * A camera as Mapbox takes it. The drop and the room for a label are padding, which moves the
+ * centre down and to the left of the picture.
+ */
+const toMapbox = ({ top, right, ...camera }: Camera) => ({ ...camera, padding: { top, bottom: 0, left: 0, right } })
 
 /** A move takes longer the farther it goes, in milliseconds. */
 const moveTime = (metres: number) => Math.min(Math.max(1400 + metres * 0.45, 1600), 2800)
@@ -149,7 +167,7 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
   let shown = false
   let route: Route | undefined
   let flight = 0
-  const { top: _, ...opening } = overview(container)
+  const { top: _, right: __, ...opening } = overview(container)
 
   const live = startMap(container, {
     token: options.token,
@@ -214,6 +232,7 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
       pitch: map.getPitch(),
       bearing: map.getBearing(),
       top: map.getPadding().top ?? 0,
+      right: map.getPadding().right ?? 0,
     }
   }
 
@@ -258,6 +277,7 @@ export function startCareerMap(container: HTMLElement, options: Options): Career
           pitch: between(from.pitch, to.pitch) - TIP * arc,
           bearing: from.bearing + turn * along,
           top: between(from.top, to.top),
+          right: between(from.right, to.right),
         }),
       )
       if (t < 1) flight = requestAnimationFrame(step)

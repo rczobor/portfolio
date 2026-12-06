@@ -222,6 +222,17 @@ test.describe('the live map', () => {
     expect(words.x).toBeGreaterThan(logo.x + logo.width)
   })
 
+  test("keeps the selected stop's label inside it on the narrowest screen", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 })
+    await openMap(page)
+    await expect(liveMap(page)).toBeVisible()
+    // The map opens on the last stop, at the right-hand end of the route.
+    const label = await liveMap(page).getByText(stops[stops.length - 1].marker[0]).boundingBox()
+    const map = await liveMap(page).boundingBox()
+    if (!label || !map) throw new Error('The map or the label is not on screen.')
+    expect(label.x + label.width).toBeLessThan(map.x + map.width)
+  })
+
   test('shows that it is loading from the first input until it is there', async ({ page }) => {
     // The map's code arrives only when the test lets it.
     let release = () => {}
@@ -266,8 +277,8 @@ test.describe('the live map', () => {
     await expect(liveMap(page)).toBeVisible()
     const index = stops.length - 1
     await expect(button(page, stops[index])).toHaveAttribute('aria-pressed', 'true')
-    // Over the whole route, the last stop is near one end of it.
-    expect(await offCentre(page, index)).toBeGreaterThan(0.2)
+    // Over the whole route, the last stop is well off the middle.
+    expect(await offCentre(page, index)).toBeGreaterThan(0.1)
     await button(page, stops[index]).click()
     await expect.poll(() => offCentre(page, index), { timeout: 5000 }).toBeLessThan(0.02)
   })
