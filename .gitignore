@@ -18,3 +18,6 @@ playwright-report
 .env
 .env.*
 .DS_Store
+
+# Screenshots taken while building the designs.
+/alternatives/*/shots

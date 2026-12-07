@@ -1,0 +1,1521 @@
+/*
+  One document, two layouts.
+
+  By default (and without JavaScript) the content is a single-column page. When <html>
+  carries data-mode="board", the very same elements are placed on a large board by the
+  --x/--y/--w they carry, and the board is moved with one transform (board/controller.ts).
+  data-detail (far, mid, near) is the zoom band, which decides how much is drawn.
+*/
+
+/* Only the two subsets the site can need: Latin, and Latin Extended for Hungarian ő and ű. */
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Archivo Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-ext-wdth-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url('@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Source Serif 4 Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url('@fontsource-variable/source-serif-4/files/source-serif-4-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  /* The theme follows the system unless the reader chose one (data-theme). */
+  color-scheme: light dark;
+
+  --ground: light-dark(#e8ece5, #0e1411);
+  --sheet: light-dark(#f9faf6, #161e1a);
+  --ink: light-dark(#131a16, #e7ece4);
+  --muted: light-dark(#4a554d, #9eaaa0);
+  --line: light-dark(#c3ccbf, #2a352f);
+  --shadow: light-dark(#d3dacf, #070b09);
+  --contour: light-dark(#d5dcd1, #162019);
+  --contour-index: light-dark(#c4cdc0, #1f2b24);
+  /* The one accent: the magenta a GPS draws its active route in. */
+  --accent: light-dark(#b8127a, #ff74c2);
+  --on-accent: light-dark(#ffffff, #26061b);
+  --note: light-dark(#f3dcea, #2a1823);
+
+  --map-land: light-dark(#e9ede5, #121916);
+  --map-water: light-dark(#b7cfd2, #0d2930);
+  --map-park: light-dark(#cfdcc3, #15251a);
+  --map-building: light-dark(#d9dfd3, #1a2320);
+  --map-road: light-dark(#ffffff, #34413b);
+  --map-case: light-dark(#c2cabe, #0e1411);
+  --map-rail: light-dark(#a8b2a8, #3a4740);
+  --map-name: light-dark(#566158, #93a096);
+
+  --display: 'Archivo Variable', 'Arial Narrow', Arial, system-ui, sans-serif;
+  --text: 'Source Serif 4 Variable', Charter, Georgia, serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* Type sizes as a page. The board sets its own below, in board pixels. */
+  --size-name: clamp(2.9rem, 13.5vw, 5.5rem);
+  --size-title: clamp(2.3rem, 9vw, 3.6rem);
+  --size-headline: clamp(1.55rem, 5.6vw, 2.2rem);
+  --size-heading: clamp(1.7rem, 6vw, 2.3rem);
+  --size-card: 1.55rem;
+  --size-figure: clamp(1.6rem, 6.4vw, 2.1rem);
+  --size-lead: 1.25rem;
+  --size-body: 1.125rem;
+  --size-small: 0.9375rem;
+  --pad: 1.375rem;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  scroll-padding-top: 5rem;
+}
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 var(--size-body) / 1.6 var(--text);
+  text-rendering: optimizeLegibility;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+a {
+  color: inherit;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.2em;
+}
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-mode='board']) {
+    scroll-behavior: smooth;
+  }
+}
+
+html:not(.js) .needs-js,
+html:not([data-mode='board']) .board-only,
+html[data-mode='board'] .page-only {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------------ type */
+
+h1,
+.title {
+  font-family: var(--display);
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.025em;
+  line-height: 0.94;
+  text-wrap: balance;
+}
+h1 {
+  font-size: var(--size-name);
+}
+.title {
+  font-size: var(--size-title);
+}
+h3,
+h4,
+.intro-headline,
+.figure strong,
+.contact-email {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+h3 {
+  font-size: var(--size-card);
+}
+.prose h3,
+.decisions > h3 {
+  font-size: var(--size-heading);
+  font-stretch: 108%;
+  font-weight: 750;
+}
+h4 {
+  font-size: calc(var(--size-card) * 0.82);
+}
+.tag,
+.role,
+.stack,
+.small-print,
+figcaption,
+.map-credit,
+dt {
+  font-family: var(--display);
+  font-size: var(--size-small);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.role,
+.stack,
+.small-print,
+figcaption,
+dt {
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ pieces */
+
+.sheet,
+.note {
+  padding: var(--pad);
+  border-radius: 4px;
+}
+.sheet {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  box-shadow: 5px 5px 0 var(--shadow);
+}
+/* The heaviest sheets: ink with the ground's colour for text. */
+.sheet-ink {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--ground);
+  --muted: color-mix(in srgb, var(--ground) 72%, var(--ink));
+  --accent: light-dark(#ff8fcf, #a80f6e);
+}
+.note {
+  background: var(--note);
+  box-shadow: 3px 4px 0 var(--shadow);
+}
+.sheet > * + *,
+.note > * + *,
+.prose > * + * {
+  margin-top: 0.7em;
+}
+.tag {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-weight: 650;
+  font-size: calc(var(--size-small) * 1.1);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.tag-number {
+  display: grid;
+  place-items: center;
+  width: 1.75em;
+  height: 1.75em;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 1.15em;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--ground);
+  font: 600 var(--size-small) / 1.2 var(--display);
+  text-decoration: none;
+  transition: transform 140ms var(--ease-out);
+}
+.button-quiet {
+  background: transparent;
+  color: var(--ink);
+}
+.button:active,
+.tool:active {
+  transform: scale(0.97);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+/* Links in running text and cards get a finger-sized target without changing the line. */
+.board p > a:not(.button),
+.board li > a {
+  display: inline-block;
+  padding-block: 0.55em;
+  margin-block: -0.55em;
+}
+
+.intro-role {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1.1em;
+  font: 600 var(--size-small) / 1.3 var(--display);
+  color: var(--muted);
+}
+.intro-role span + span::before {
+  /* A small route dot between the role and the city. */
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 1.1em;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: 0.08em;
+}
+.intro-headline {
+  font-size: var(--size-headline);
+  font-weight: 600;
+}
+.intro-body p:first-child {
+  font-size: var(--size-lead);
+  line-height: 1.55;
+  max-width: 34em;
+}
+.lead {
+  font-size: var(--size-lead);
+  line-height: 1.5;
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  padding-top: 0.8em;
+  border-top: 4px solid var(--accent);
+}
+.figure strong {
+  font-size: var(--size-figure);
+  font-weight: 750;
+}
+.figure strong span {
+  white-space: nowrap;
+}
+.figure > span {
+  color: var(--muted);
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  gap: 1em;
+  padding-block: 0.6em;
+}
+.facts > div + div {
+  border-top: 1px solid var(--line);
+}
+.facts dt {
+  padding-top: 0.22em;
+}
+.facts > div:first-child {
+  padding-top: 0;
+}
+.facts > div:last-child {
+  padding-bottom: 0;
+}
+
+.decisions ul {
+  display: grid;
+  gap: 1rem;
+}
+.decisions h4 + p {
+  margin-top: 0.5em;
+}
+
+.contact-email {
+  font-size: var(--size-headline);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.contact ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1.6em;
+  font: 600 var(--size-lead) / 1.3 var(--display);
+}
+.contact ul a {
+  padding-block: 0.6em;
+}
+
+/* ------------------------------------------------------------------ the routing demo's controls */
+
+.vehicle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font: 600 var(--size-small) / 1 var(--display);
+}
+.vehicle span {
+  color: var(--muted);
+  margin-right: 0.3rem;
+}
+.vehicle button {
+  min-height: 46px;
+  padding: 0 1.1em;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--sheet);
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out);
+}
+.vehicle button:active {
+  transform: scale(0.97);
+}
+.vehicle button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.readouts {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  gap: 0.4em 1.8em;
+}
+.readouts dd {
+  font: 700 calc(var(--size-card) * 0.9) / 1.1 var(--display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* With JavaScript the buttons say which vehicle; without it, both plans are listed and named. */
+.js .readouts.is-off,
+.js .readouts-vehicle {
+  display: none;
+}
+html:not(.js) .readouts {
+  grid-template-columns: repeat(2, auto);
+  margin-top: 1em;
+}
+
+/* ------------------------------------------------------------------ maps and the drawing */
+
+.map-sheet,
+.editor-crop {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--map-land);
+  box-shadow: 5px 5px 0 var(--shadow);
+}
+.map,
+.editor-drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--display);
+}
+.map-credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  /* Small type, finger-sized target. */
+  display: flex;
+  align-items: end;
+  min-height: 44px;
+  padding: 0 0.8em 0.45em 1.6em;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.8125rem;
+}
+.editor figcaption {
+  margin-top: 0.8em;
+}
+
+.m-land {
+  fill: var(--map-land);
+}
+.m-water {
+  fill: var(--map-water);
+}
+.m-parks {
+  fill: var(--map-park);
+}
+.m-buildings {
+  fill: var(--map-building);
+}
+.m-rail,
+.m-case,
+.m-road {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.m-rail {
+  stroke: var(--map-rail);
+  stroke-width: 1.3;
+}
+.m-tram {
+  stroke-width: 0.8;
+}
+.m-road {
+  stroke: var(--map-road);
+}
+.m-case {
+  stroke: var(--map-case);
+}
+.m-road.m-r0 {
+  stroke-width: 6.5;
+}
+.m-case.m-r0 {
+  stroke-width: 8.5;
+}
+.m-road.m-r1 {
+  stroke-width: 4.5;
+}
+.m-case.m-r1 {
+  stroke-width: 6.2;
+}
+.m-road.m-r2 {
+  stroke-width: 3;
+}
+.m-case.m-r2 {
+  stroke-width: 4.4;
+}
+.m-road.m-r3 {
+  stroke-width: 1.8;
+}
+.m-case.m-r3 {
+  stroke-width: 2.8;
+}
+.demo-map .m-road.m-r0 {
+  stroke-width: 8;
+}
+.demo-map .m-case.m-r0 {
+  stroke-width: 10.4;
+}
+.demo-map .m-road.m-r1 {
+  stroke-width: 5.6;
+}
+.demo-map .m-case.m-r1 {
+  stroke-width: 7.6;
+}
+.demo-map .m-road.m-r2 {
+  stroke-width: 3.6;
+}
+.demo-map .m-case.m-r2 {
+  stroke-width: 5.2;
+}
+.m-names text {
+  fill: var(--map-name);
+  font-size: 17px;
+  font-weight: 550;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--map-land);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.demo-map .m-names text {
+  font-size: 20px;
+}
+
+.route-case,
+.route-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.route-case {
+  stroke: var(--map-land);
+  stroke-width: 11;
+}
+.route-line {
+  stroke: var(--accent);
+  stroke-width: 6;
+}
+.marker circle {
+  fill: var(--accent);
+  stroke: var(--map-land);
+  stroke-width: 4;
+}
+.marker text {
+  paint-order: stroke;
+  stroke: var(--map-land);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+  fill: var(--ink);
+}
+.marker .marker-number {
+  fill: var(--on-accent);
+  stroke: none;
+  font-size: 20px;
+  font-weight: 750;
+  text-anchor: middle;
+}
+.marker-name {
+  font-size: 32px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.marker-years {
+  font-size: 22px;
+  font-weight: 550;
+}
+
+/* The demo: the chosen vehicle's route in the accent, the other one faint beneath it. */
+.trip.is-off .route-case {
+  display: none;
+}
+.trip.is-off .route-line {
+  stroke: var(--muted);
+  stroke-width: 3;
+  stroke-dasharray: 0.006 0.012;
+  opacity: 0.75;
+}
+html:not(.js) .trip.is-off .route-line {
+  stroke: var(--ink);
+  stroke-width: 4.5;
+  opacity: 1;
+}
+.trip:not(.is-off) .route-line {
+  stroke-dasharray: 1;
+  animation: draw-route 900ms var(--ease-out);
+}
+@keyframes draw-route {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.bridge line {
+  stroke: var(--ink);
+  stroke-width: 12;
+  stroke-linecap: butt;
+  opacity: 0.25;
+}
+.bridge circle {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.bridge.is-avoided circle {
+  stroke: var(--accent);
+  stroke-width: 4.5;
+}
+.bridge-limit {
+  font-size: 17px;
+  font-weight: 750;
+  text-anchor: middle;
+  fill: var(--ink);
+}
+.bridge-name {
+  font-size: 26px;
+  font-weight: 700;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--map-land);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+
+.editor-drawing {
+  font-family: var(--display);
+}
+.e-road.m-road {
+  stroke-width: 6.5;
+}
+.e-road.m-case {
+  stroke-width: 9;
+}
+.e-lane.m-road {
+  stroke-width: 3;
+}
+.e-lane.m-case {
+  stroke-width: 4.6;
+}
+.e-zone {
+  stroke: var(--ink);
+  stroke-width: 6.5;
+  opacity: 0.55;
+}
+.e-selected {
+  stroke: var(--accent);
+  stroke-width: 6.5;
+}
+.e-handle {
+  fill: var(--sheet);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.e-sign {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.e-sign-text {
+  font-size: 12.5px;
+  font-weight: 750;
+  fill: var(--ink);
+}
+.e-avoid {
+  fill: color-mix(in srgb, var(--accent) 13%, transparent);
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-dasharray: 7 5;
+}
+.e-avoid-text {
+  font-size: 13px;
+  font-weight: 650;
+  fill: var(--accent);
+}
+.e-panel {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+.e-panel-title {
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+.e-panel-rule {
+  stroke: var(--line);
+}
+.e-panel-text {
+  font-size: 11.5px;
+  font-weight: 500;
+  fill: var(--muted);
+}
+.e-panel-value {
+  fill: var(--ink);
+  font-weight: 650;
+}
+.e-panel-status {
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: var(--accent);
+}
+
+/* The ground's contour lines: every fifth one heavier, as on a topographic map. */
+.contour {
+  fill: none;
+  stroke: var(--contour);
+  stroke-width: 2;
+}
+.contour-index {
+  stroke: var(--contour-index);
+  stroke-width: 3.2;
+}
+.ground-fade {
+  stop-color: var(--ground);
+}
+
+/* ------------------------------------------------------------------ controls */
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 60px;
+  padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--ground) 86%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+  font: 600 var(--size-small) / 1 var(--display);
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: auto;
+  font-weight: 800;
+  font-stretch: 112%;
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tool-short {
+  display: none;
+}
+.bar-nav {
+  display: flex;
+}
+.bar-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.7rem;
+  text-decoration: none;
+}
+.bar-tools {
+  display: flex;
+  gap: 0.4rem;
+}
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.95em;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sheet) 90%, transparent);
+  font: 600 0.9375rem / 1 var(--display);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 140ms var(--ease-out);
+}
+.tool-icon {
+  padding: 0;
+}
+.tool:disabled {
+  color: color-mix(in srgb, var(--muted) 55%, transparent);
+  cursor: default;
+}
+.icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-fill {
+  fill: currentColor;
+  stroke: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tool:not(:disabled):hover,
+  .bar-nav a:hover {
+    border-color: var(--ink);
+  }
+  .bar-nav a:hover,
+  .wordmark:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+  }
+}
+@media (max-width: 520px) {
+  .bar-nav a:not(:last-child),
+  .tool-long {
+    display: none;
+  }
+  .tool-short {
+    display: inline;
+  }
+}
+
+/* The way from the page into the board: the board itself, small. */
+.invite {
+  display: grid;
+  width: 100%;
+  margin-top: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--sheet);
+  box-shadow: 5px 5px 0 var(--shadow);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out);
+}
+.invite:active {
+  transform: scale(0.985);
+}
+.invite svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.invite span {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 var(--pad);
+  border-top: 1px solid var(--line);
+  font: 650 1rem / 1 var(--display);
+}
+.invite span::after {
+  content: '';
+  width: 0.55em;
+  height: 0.55em;
+  margin-left: auto;
+  border: solid var(--accent);
+  border-width: 2.5px 2.5px 0 0;
+  rotate: 45deg;
+}
+.mini-block {
+  fill: color-mix(in srgb, var(--ink) 13%, transparent);
+}
+.mini-intro {
+  fill: var(--ink);
+}
+.mini-leg {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 34;
+  stroke-linecap: round;
+}
+.mini-view {
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+  stroke: var(--accent);
+  stroke-width: 44;
+}
+
+/* ------------------------------------------------------------------ as a page */
+
+html:not([data-mode='board']) {
+  .viewport {
+    position: relative;
+    overflow: clip;
+  }
+  .board {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 3.5rem max(20px, env(safe-area-inset-right)) 6rem max(20px, env(safe-area-inset-left));
+    /* The controller's transform must not outlive the board. */
+    transform: none !important;
+  }
+  /* The board's contour lines, behind the top of the page. */
+  .ground {
+    position: absolute;
+    z-index: -1;
+    top: -120px;
+    left: 50%;
+    width: 2600px;
+    translate: -46% 0;
+    pointer-events: none;
+    mask-image: linear-gradient(#000 20%, transparent 78%);
+  }
+  .legs,
+  .career-map .m-names {
+    display: none;
+  }
+
+  .intro > * + * {
+    margin-top: 1.1rem;
+  }
+  .intro-headline {
+    margin-top: 1.5rem;
+  }
+  .intro-body > * + * {
+    margin-top: 1.5rem;
+  }
+  section:not(.intro):not(.contact),
+  .contact {
+    margin-top: 6rem;
+  }
+  .title {
+    margin-bottom: 1.75rem;
+  }
+  .cards {
+    display: grid;
+    gap: 1.1rem;
+  }
+  .map-sheet,
+  .editor {
+    margin-top: 1.5rem;
+  }
+  .invite {
+    max-width: 26rem;
+  }
+  .case .prose,
+  .decisions,
+  .bug {
+    margin-top: 3.5rem;
+  }
+  .case .lead,
+  .figures,
+  .facts {
+    margin-top: 1.75rem;
+  }
+  .figures {
+    gap: 1.5rem;
+  }
+  .decisions > h3 {
+    margin-bottom: 1.2rem;
+  }
+  .contact-body > * + * {
+    margin-top: 1rem;
+  }
+  .small-print {
+    margin-top: 2.5rem;
+  }
+
+  @media (min-width: 720px) {
+    .figures {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    /* Three to a row: small enough that "under an hour" stays on one line, and two lines tall so the captions line up. */
+    .figure strong {
+      font-size: 1.6rem;
+      min-height: 2.08em;
+    }
+    .decisions ul {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 560px) {
+    /* A phone is too narrow for these whole: show the part that matters, larger. */
+    .map-crop {
+      overflow: hidden;
+      aspect-ratio: 5 / 7;
+    }
+    .career-map {
+      width: 185%;
+      max-width: none;
+      margin-left: -52%;
+      margin-top: -5%;
+    }
+    .editor-crop {
+      aspect-ratio: 37 / 25;
+    }
+    .editor-drawing {
+      width: 205.4%;
+      max-width: none;
+      margin-left: -80%;
+      margin-top: -16.2%;
+    }
+    .facts > div {
+      grid-template-columns: 1fr;
+      gap: 0.1em;
+    }
+    .demo-map .m-names {
+      display: none;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ as a board */
+
+html[data-mode='board'] {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .viewport {
+    position: fixed;
+    inset: 0;
+    /* clip, not hidden: focusing something outside the window must not scroll this box. */
+    overflow: clip;
+    touch-action: none;
+    cursor: grab;
+  }
+  .viewport.is-dragging {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  .board {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(var(--board-w) * 1px);
+    height: calc(var(--board-h) * 1px);
+    transform-origin: 0 0;
+    /* Until the controller takes over, the inline script's first view. */
+    transform: var(--camera, none);
+
+    --size-name: 150px;
+    --size-title: 150px;
+    --size-headline: 62px;
+    --size-heading: 58px;
+    --size-card: 44px;
+    --size-figure: 50px;
+    --size-lead: 24px;
+    --size-body: 20px;
+    --size-small: 17px;
+    --pad: 34px;
+    font-size: var(--size-body);
+    line-height: 1.5;
+  }
+  .place,
+  .ground {
+    position: absolute;
+    left: calc(var(--x) * 1px);
+    top: calc(var(--y) * 1px);
+    width: calc(var(--w) * 1px);
+  }
+  .intro {
+    height: calc(var(--h) * 1px);
+  }
+  .ground {
+    pointer-events: none;
+  }
+
+  .title {
+    font-stretch: 116%;
+    white-space: nowrap;
+  }
+  .title-long {
+    white-space: normal;
+    font-size: 132px;
+    font-stretch: 108%;
+  }
+  h1 {
+    font-stretch: 110%;
+    white-space: nowrap;
+  }
+
+  .intro-role {
+    font-size: 26px;
+  }
+  .intro h1 {
+    margin-top: 18px;
+  }
+  .intro-headline {
+    margin-top: 40px;
+    max-width: 1080px;
+  }
+  .intro-body {
+    width: 680px;
+    margin-top: 40px;
+  }
+  .intro-body .actions {
+    margin-top: 30px;
+  }
+  .button {
+    min-height: 56px;
+    font-size: 18px;
+  }
+  .lead {
+    line-height: 1.45;
+  }
+  /* The cards of a row end on one line, each with its link at the foot. */
+  .cards > .sheet {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(var(--h) * 1px);
+  }
+  .cards > .sheet > :last-child {
+    margin-top: auto;
+    padding-top: 0.7em;
+  }
+  .note {
+    rotate: var(--tilt);
+    padding-bottom: calc(var(--pad) * 1.2);
+  }
+  .figure strong {
+    min-height: 2.08em;
+  }
+  .facts > div {
+    grid-template-columns: 150px 1fr;
+  }
+  .decisions > h3 {
+    margin-bottom: 36px;
+  }
+  .decisions ul {
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+  }
+  .decisions li {
+    --pad: 28px;
+  }
+  .contact .title {
+    margin-bottom: 44px;
+  }
+  .contact-body > * + * {
+    margin-top: 22px;
+  }
+  .contact-email {
+    font-size: 58px;
+  }
+  .contact ul {
+    font-size: 28px;
+  }
+  .small-print {
+    margin-top: 34px;
+  }
+  .vehicle {
+    margin-top: 28px;
+  }
+  .vehicle button {
+    min-height: 52px;
+  }
+  .readouts {
+    margin-top: 26px;
+    column-gap: 30px;
+  }
+  /* The longest read-outs ("8.6 km", "17 min", "Avoided") side by side, within the text's own width. */
+  .readouts dd {
+    font-size: 36px;
+  }
+  .map-credit {
+    min-height: 0;
+    padding: 6px 10px;
+    border-top-left-radius: 4px;
+    background: color-mix(in srgb, var(--map-land) 82%, transparent);
+    font-size: 16px;
+  }
+
+  /* The route between stops, drawn on the ground. */
+  .legs path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .legs circle {
+    fill: var(--accent);
+  }
+  .legs text {
+    fill: var(--on-accent);
+    font: 750 22px/1 var(--display);
+    text-anchor: middle;
+  }
+  .leg-number {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* Text can be selected where it is large enough to read; everywhere else a press drags the board. */
+  .board :is(p, li, dt, dd, h1, h2, h3, h4, figcaption) {
+    cursor: text;
+  }
+  .board :is(a, button) {
+    cursor: pointer;
+  }
+
+  /* -------- the controls, floating over the board -------- */
+
+  .bar {
+    position: fixed;
+    inset: 0 0 auto;
+    background: none;
+    backdrop-filter: none;
+    border: 0;
+    pointer-events: none;
+  }
+  .bar > * {
+    pointer-events: auto;
+  }
+  .wordmark {
+    padding: 0 0.9em;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--sheet) 90%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .tool,
+  .route {
+    backdrop-filter: blur(12px);
+  }
+}
+
+.route,
+.zoom,
+.minimap {
+  position: fixed;
+  z-index: 20;
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+.route {
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--sheet) 90%, transparent);
+  box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--ink) 35%, transparent);
+  font-family: var(--display);
+}
+.route .tool {
+  backdrop-filter: none;
+}
+.route-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0.7em;
+  /* Wide enough for the longest stop's name. */
+  width: 340px;
+  min-height: 44px;
+  padding: 0 0.9em 0 0.6em;
+  border-radius: 10px;
+  align-content: center;
+  cursor: pointer;
+}
+.route-count {
+  font: 600 0.8125rem / 1 var(--display);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.route-name {
+  overflow: hidden;
+  font: 650 0.9375rem / 1.3 var(--display);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* The real control is a native list of the stops, laid invisibly over its own label. */
+.route-stop select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.route-stop:has(select:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.route-next {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  padding-inline: 1.1em 0.8em;
+}
+.route-next:disabled {
+  background: none;
+  border-color: var(--line);
+}
+kbd {
+  padding: 0.28em 0.5em;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 5px;
+  font: 600 0.6875rem / 1 var(--display);
+}
+.zoom {
+  left: max(16px, env(safe-area-inset-left));
+  display: flex;
+  gap: 6px;
+}
+.minimap {
+  right: max(16px, env(safe-area-inset-right));
+  width: 208px;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sheet) 90%, transparent);
+  backdrop-filter: blur(12px);
+  cursor: crosshair;
+  touch-action: none;
+}
+@media (max-width: 1100px) {
+  .minimap {
+    width: 168px;
+  }
+}
+@media (max-width: 900px) {
+  .minimap {
+    display: none;
+  }
+  /* No room beside the route's controls: a row above them, which a framed stop stays clear of (insetsFor). */
+  .zoom {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 66px);
+  }
+}
+@media (max-width: 700px) {
+  .route {
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+    translate: none;
+  }
+  .route-stop {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  html[data-mode='board'] .wordmark {
+    display: none;
+  }
+  html[data-mode='board'] .bar-tools {
+    margin-left: auto;
+  }
+}
+@media (hover: none) {
+  kbd {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ how much is drawn at each zoom */
+
+/* Zoomed out, a district is its title and a few large words; the rest arrives on the way in. */
+html[data-mode='board'] {
+  .detail,
+  .tag,
+  .intro-role,
+  .sheet,
+  .note,
+  .m-names,
+  .m-buildings,
+  .m-r3,
+  .marker-years {
+    transition:
+      opacity 220ms ease,
+      background-color 220ms ease,
+      border-color 220ms ease,
+      box-shadow 220ms ease;
+  }
+  .legs path {
+    transition: stroke-width 220ms ease;
+  }
+  .leg-number {
+    transition:
+      translate 220ms var(--ease-out),
+      scale 220ms var(--ease-out);
+  }
+  :is(.sheet, .note) :is(h3, h4) {
+    transform-origin: 0 0;
+    transition: scale 220ms var(--ease-out);
+  }
+}
+html[data-mode='board'][data-detail='far'] {
+  .board {
+    user-select: none;
+  }
+  .board :is(.place, .place *) {
+    cursor: zoom-in;
+  }
+  .board a,
+  .board button {
+    pointer-events: none;
+  }
+  /* Whatever would be a speck at this size goes. */
+  .detail,
+  .tag,
+  .intro-role {
+    opacity: 0;
+  }
+  /* Two things must stay readable for as long as their pictures show: the map credit and the drawing's caption. */
+  .map-credit {
+    font-size: 40px;
+  }
+  .editor figcaption {
+    font-size: 36px;
+  }
+  .sheet:not(.sheet-ink),
+  .note {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .sheet-ink {
+    box-shadow: none;
+  }
+  .m-names,
+  .m-buildings,
+  .m-r3,
+  .marker-years {
+    opacity: 0;
+  }
+  /* The few large words step up a size, as a map's labels do when the detail under them goes. */
+  :is(.sheet, .note) :is(h3, h4) {
+    scale: 1.18;
+  }
+  .marker-name {
+    font-size: 58px;
+  }
+  .marker circle {
+    r: 26px;
+  }
+  .legs path {
+    stroke-width: 12;
+  }
+  /* The stops' numbers grow, and step away from their stops to make room for it. */
+  .leg-number {
+    translate: calc(var(--side) * 34px) 0;
+    scale: 2.1;
+  }
+  .contour:not(.contour-index) {
+    opacity: 0;
+  }
+  .contour-index {
+    stroke-width: 6;
+  }
+}
+html[data-mode='board'][data-detail='mid'] {
+  .m-names,
+  .m-buildings {
+    opacity: 0;
+  }
+  .map-credit {
+    font-size: 22px;
+  }
+  .legs path {
+    stroke-width: 6;
+  }
+  .contour {
+    stroke-width: 3;
+  }
+  .contour-index {
+    stroke-width: 4.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

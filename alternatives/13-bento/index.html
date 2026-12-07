@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!--head-->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#d5d8e3" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#02030f" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      /* Opening the other page moves the shared tiles to their new places (the rest is in
+         the stylesheet). The opt-in is here, in the page itself, so the browser has it the
+         moment it decides, whether or not the stylesheet has arrived. */
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
+    <script>
+      // Before anything is drawn: the styles that hide alternate states apply only with
+      // scripts on and :has() (see `.js` in styles.css), and a theme chosen earlier wins
+      // over the system's.
+      if (CSS.supports('selector(:has(*))')) document.documentElement.classList.add('js')
+      try {
+        const theme = localStorage.getItem('theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch {}
+      // The move between the two pages is an extra: where the browser has to skip it (it
+      // says so by rejecting these promises), nothing should be reported as an error.
+      for (const type of ['pageswap', 'pagereveal']) {
+        addEventListener(type, ({ viewTransition }) => {
+          for (const promise of ['ready', 'finished', 'updateCallbackDone']) viewTransition?.[promise].catch(() => {})
+        })
+      }
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <!--app-->
+  </body>
+</html>

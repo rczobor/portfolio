@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A live map of Tesco's own road rules | Róbert Czobor</title>
+    <meta name="description" content="How I built the map-management tool behind Tesco's routing platform: the problem, the decisions and one bug." />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script>
+      // Before first paint: mark that scripts run, and apply a theme chosen on an earlier visit.
+      document.documentElement.classList.add('js')
+      try {
+        const theme = localStorage.getItem('theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch {}
+    </script>
+    <script type="module" src="./src/client/case.ts"></script>
+  </head>
+  <body>
+    <!--page-->
+  </body>
+</html>

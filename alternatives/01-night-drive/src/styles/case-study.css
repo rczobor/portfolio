@@ -1,0 +1,425 @@
+/* The case study page. */
+
+.study {
+  padding-inline: var(--pad);
+}
+.study-head {
+  padding-top: calc(var(--bar) + clamp(1.5rem, 5vw, 4.5rem));
+}
+.study-back {
+  margin-bottom: clamp(1rem, 3vw, 2.5rem);
+  color: var(--muted);
+}
+.study-head .headline {
+  max-width: 13em;
+  font-size: clamp(2.6rem, 1rem + 6vw, 7.25rem);
+}
+.lead {
+  max-width: 34em;
+  margin-top: clamp(1.5rem, 3vw, 2.75rem);
+  font-size: clamp(1.2rem, 1.02rem + 0.8vw, 1.625rem);
+  line-height: 1.4;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem clamp(1.75rem, 3.4vw, 4.5rem);
+  margin-top: clamp(3rem, 7vw, 6.5rem);
+}
+.figures li {
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--ink);
+}
+.figures strong {
+  display: block;
+  font: 620 clamp(1.7rem, 1.1rem + 2.1vw, 3.25rem) / 1.02 var(--display);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.figures span {
+  display: block;
+  max-width: 18em;
+  margin-top: 0.7rem;
+  color: var(--muted);
+}
+
+.facts {
+  margin-top: clamp(3rem, 6vw, 5.5rem);
+}
+.facts > div {
+  padding-block: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+.facts dt {
+  color: var(--muted);
+}
+
+/* One third and two thirds: every heading and label starts on the left edge, every body on the second. */
+.facts > div,
+.part,
+.editor,
+.demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 1.25rem clamp(1.75rem, 3.4vw, 4.5rem);
+}
+.part {
+  margin-top: clamp(4rem, 9vw, 8.5rem);
+}
+.part-heading {
+  font: 620 clamp(1.75rem, 1.2rem + 1.9vw, 3rem) / 1 var(--display);
+  letter-spacing: -0.03em;
+}
+.part-body > p {
+  max-width: 36em;
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+}
+
+/* The drawing of the editor */
+
+.editor {
+  row-gap: 0;
+  margin-top: clamp(2.5rem, 5vw, 4.5rem);
+}
+/* The last column: the second of two, or the only one on a narrow screen. */
+.editor > * {
+  grid-column: -2 / -1;
+}
+.editor svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.editor figcaption,
+.demo-figure figcaption {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.demo-figure figcaption {
+  margin-top: 0;
+}
+.demo-figure figcaption a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.editor-map {
+  fill: var(--bg-soft);
+}
+.editor-streets path,
+.editor-main {
+  fill: none;
+  stroke: light-dark(#fbfcfd, #1b2540);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.editor-main {
+  stroke-width: 13;
+}
+.editor-selected-case {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 19;
+  stroke-opacity: 0.22;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.editor-selected {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+.editor-handles rect {
+  fill: var(--bg);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.editor-hatch {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-opacity: 0.55;
+}
+.editor-avoid {
+  fill: url(#hatch);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-dasharray: 9 6;
+}
+.editor-label {
+  fill: var(--accent);
+  font: 640 21px var(--display);
+  paint-order: stroke;
+  stroke: var(--bg-soft);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+.editor-sign {
+  fill: #fff;
+  stroke: #c8281a;
+  stroke-width: 6;
+}
+.editor-sign-text {
+  fill: #171c26;
+  font: 700 23px var(--display);
+}
+.editor-panel {
+  fill: var(--bg);
+  stroke: var(--line);
+}
+.editor-panel-title {
+  fill: var(--ink);
+  font: 640 22px var(--display);
+  letter-spacing: -0.02em;
+}
+.editor-rule {
+  stroke: var(--line);
+}
+.editor-panel-key {
+  fill: var(--muted);
+  font: 500 17px var(--text);
+}
+.editor-panel-value {
+  fill: var(--ink);
+  font: 600 17px var(--text);
+}
+.editor-dot {
+  fill: var(--accent);
+}
+.editor-panel-status {
+  fill: var(--ink);
+  font: 500 15.5px var(--text);
+}
+
+/* The routing demo: two radio buttons choose which route and which read-outs show. */
+
+.part--demo {
+  display: block;
+}
+.demo {
+  row-gap: 2.5rem;
+  align-items: start;
+}
+.demo-side > p {
+  max-width: 30em;
+  margin-top: 1.25rem;
+}
+.demo-vehicles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 1.75rem 0 0;
+  padding: 0;
+  border: 0;
+}
+.demo-vehicles legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.demo-vehicle {
+  position: relative;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.demo-vehicle input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.demo-vehicle span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 150ms ease, color 150ms ease, transform 140ms var(--ease-out);
+}
+.demo-vehicle:active span {
+  transform: scale(0.97);
+}
+.demo-vehicle input:checked + span {
+  background: var(--ink);
+  color: var(--bg);
+}
+.demo-vehicle input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.demo-readouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem clamp(1.5rem, 3vw, 3rem);
+  margin-top: 2rem;
+  /* A read-out moves to the next row whole; "3.4 km" never breaks in two. */
+  white-space: nowrap;
+}
+.demo-readouts dt {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.demo-readouts dd {
+  font: 620 clamp(1.5rem, 1.2rem + 1vw, 2.25rem) / 1.1 var(--display);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.demo-readouts[data-vehicle='hgv'] .demo-verdict {
+  color: var(--accent);
+}
+/* Without :has(), both sets of read-outs and both routes stay visible, which still reads. */
+.demo:has(input[value='hgv']:checked) [data-vehicle='van'],
+.demo:has(input[value='van']:checked) [data-vehicle='hgv'] {
+  display: none;
+}
+
+.demo-figure {
+  max-width: 42rem;
+}
+.demo-map {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--bg-soft);
+}
+.demo-map > *,
+.demo-streets > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.demo-water {
+  background: var(--water);
+  -webkit-mask-image: url(/demo-water.svg);
+  mask-image: url(/demo-water.svg);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+.demo-roads {
+  background: var(--ink);
+  opacity: 0.5;
+  -webkit-mask-image: url(/demo-roads.svg);
+  mask-image: url(/demo-roads.svg);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+.demo-route {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 1.1s cubic-bezier(0.65, 0, 0.35, 1);
+}
+/* A route that is not chosen is undrawn, so choosing it draws it from A. */
+.demo:has(input[value='hgv']:checked) .demo-route[data-vehicle='van'],
+.demo:has(input[value='van']:checked) .demo-route[data-vehicle='hgv'] {
+  display: inline;
+  stroke-dashoffset: 1;
+  transition-duration: 0s;
+  visibility: hidden;
+}
+.demo-bridge {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 13;
+  stroke-opacity: 0.85;
+}
+.demo-limit circle {
+  fill: #fff;
+  stroke: #c8281a;
+  stroke-width: 6;
+}
+.demo-limit text {
+  fill: #171c26;
+  font: 700 19px var(--display);
+}
+.demo-limit .demo-limit-name {
+  fill: var(--ink);
+  font: 640 21px var(--display);
+  paint-order: stroke;
+  stroke: var(--bg-soft);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+}
+.demo-end circle {
+  fill: var(--ink);
+  stroke: var(--bg-soft);
+  stroke-width: 3;
+}
+.demo-end text {
+  fill: var(--bg);
+  font: 700 19px var(--display);
+}
+
+.decisions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem clamp(1.75rem, 3.4vw, 4.5rem);
+}
+.decisions li {
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--ink);
+}
+.decisions h3 {
+  margin-bottom: 0.6rem;
+  font: 620 clamp(1.3rem, 1.15rem + 0.5vw, 1.625rem) / 1.1 var(--display);
+  letter-spacing: -0.02em;
+}
+.decisions p {
+  max-width: 30em;
+}
+
+.study-next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  margin-top: clamp(4rem, 9vw, 8.5rem);
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--ink);
+  font: 620 clamp(1.2rem, 1rem + 0.9vw, 1.75rem) var(--display);
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 54rem) {
+  .figures,
+  .facts > div,
+  .part,
+  .editor,
+  .demo,
+  .decisions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .facts > div {
+    gap: 0.1rem;
+  }
+  .demo-readouts {
+    gap: 1rem 1.75rem;
+  }
+}
+
+/* A phone shows both drawings at half size or less, so their lettering is drawn larger. */
+@media (max-width: 30rem) {
+  .editor-panel-group {
+    transform: translate(396px, 22px) scale(1.2);
+  }
+  .demo-pin {
+    transform: scale(1.6);
+  }
+}

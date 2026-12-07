@@ -1,0 +1,658 @@
+/* ---- The case study ---- */
+
+.intro {
+  display: grid;
+  gap: 28px;
+  padding-top: clamp(12px, 3vw, 40px);
+}
+
+.back {
+  justify-self: start;
+  color: var(--ink-soft);
+}
+
+.intro h1 {
+  max-width: 12em;
+  font-size: clamp(2.5rem, 1.1rem + 6vw, 5.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.015em;
+}
+
+.facts div {
+  display: grid;
+  grid-template-columns: 7em 1fr;
+  gap: 16px;
+  padding-block: 9px;
+  border-top: 1px solid var(--hair);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.facts div:first-child {
+  border-top-color: var(--ink);
+}
+
+.facts dt {
+  color: var(--ink-soft);
+}
+
+.figures {
+  display: grid;
+  border-top: 1px solid var(--ink);
+}
+
+.figures li {
+  display: grid;
+  gap: 4px;
+  padding-block: 16px;
+  border-top: 1px solid var(--hair);
+}
+
+.figures li:first-child {
+  border-top: 0;
+}
+
+.figures strong {
+  font: 600 clamp(1.625rem, 1.1rem + 1.7vw, 2.5rem) / 1.08 var(--display);
+}
+
+.figures span {
+  color: var(--ink-soft);
+}
+
+@media (min-width: 760px) {
+  .figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .figures li {
+    padding: 20px clamp(16px, 2.4vw, 32px) 4px;
+    border-top: 0;
+    border-left: 1px solid var(--hair);
+    align-content: start;
+  }
+
+  .figures li:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (min-width: 960px) {
+  .intro {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    column-gap: clamp(32px, 5vw, 96px);
+    row-gap: 36px;
+  }
+
+  .intro > .back,
+  .intro > h1,
+  .intro > .figures {
+    grid-column: 1 / -1;
+  }
+
+  .intro > .back {
+    margin-bottom: -16px;
+  }
+}
+
+/* ---- What I built: the drawing and the text beside it ---- */
+
+.built {
+  display: grid;
+  padding-top: clamp(56px, 8vw, 112px);
+}
+
+.spine {
+  max-width: 17em;
+  font: 500 clamp(1.5rem, 1.1rem + 1.6vw, 2.375rem) / 1.16 var(--display);
+  text-wrap: balance;
+}
+
+.built__figure figcaption {
+  max-width: 34em;
+}
+
+.stack--exploded {
+  --pad-top: 76px;
+  --S: 40cqw;
+}
+
+.step {
+  padding-block: 22px;
+  border-top: 1px solid var(--hair);
+}
+
+.step h3 {
+  margin-bottom: 8px;
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+
+.step__number {
+  margin-right: 0.35em;
+  font: 400 0.8125rem/1 var(--mono);
+  color: var(--ink-soft);
+}
+
+.step p {
+  max-width: 30em;
+}
+
+.step[data-step='2'] h3 {
+  color: var(--ruby);
+}
+
+.step[data-step='3'] h3 {
+  color: var(--blue);
+}
+
+.step .vehicle {
+  margin-top: 18px;
+}
+
+/* The panel of the editor, standing over the top sheet, against the drawing's right-hand edge. */
+.call--panel {
+  --panel: 13.5rem;
+  --reach-length: max(calc(var(--S) * 0.16), calc(50cqw + var(--shift, 0px) - var(--x) * var(--S) - var(--panel) - 2px));
+}
+
+.call--panel .call__text {
+  padding: 0;
+  border: 0;
+}
+
+.panel {
+  display: grid;
+  gap: 5px;
+  width: var(--panel);
+  padding: 10px 12px 11px;
+  border: 1px solid var(--ink);
+  background: var(--sheet);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+  text-align: left;
+  font: 500 0.75rem/1.3 var(--display);
+  letter-spacing: 0.015em;
+}
+
+.panel b {
+  font: 600 0.9375rem/1.2 var(--display);
+}
+
+.panel__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panel__status {
+  color: var(--ink-soft);
+}
+
+.avoid {
+  fill: url(#hatch);
+  stroke: var(--ruby);
+  stroke-width: 1.4px;
+  stroke-dasharray: 6 4;
+}
+
+.hatch {
+  stroke: var(--ruby);
+  stroke-width: 1.5;
+  stroke-opacity: 0.5;
+}
+
+.rule,
+.barrier {
+  stroke: var(--ruby);
+  stroke-width: 3.5px;
+  stroke-linecap: round;
+}
+
+.barrier {
+  stroke-width: 2.5px;
+}
+
+.selected {
+  stroke: var(--ink);
+  stroke-width: 4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sheet .handle {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 1.25px;
+}
+
+/* Both routes are always sketched in; the chosen vehicle's is inked over. */
+.ghost {
+  stroke: var(--blue);
+  stroke-width: 1px;
+  stroke-dasharray: 3 4;
+  stroke-opacity: 0.7;
+}
+
+/* Drawn in the sheet's units, not the pen's: the dash that draws it in is measured along it. */
+.sheet .route {
+  vector-effect: none;
+  stroke: var(--blue);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+/* ---- The vehicle switch: which radio is checked decides what is drawn ---- */
+
+.demo-scope:not(:has(input[value='hgv']:checked)) .route[data-vehicle='van'],
+.demo-scope:has(input[value='hgv']:checked) .route[data-vehicle='hgv'] {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition: stroke-dashoffset 900ms cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+.demo-scope:not(:has(input[value='hgv']:checked)) [data-only='hgv'],
+.demo-scope:has(input[value='hgv']:checked) [data-only='van'] {
+  display: none;
+}
+
+.vehicle legend {
+  margin-bottom: 8px;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.vehicle__options {
+  display: inline-flex;
+  border: 1px solid var(--ink);
+}
+
+.vehicle label {
+  position: relative;
+  cursor: pointer;
+}
+
+.vehicle label + label {
+  border-left: 1px solid var(--ink);
+}
+
+.vehicle input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.vehicle label span {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 18px;
+  font: 500 0.8125rem/1 var(--mono);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.vehicle input:checked + span {
+  background: var(--blue);
+  color: var(--film);
+}
+
+.vehicle label:has(:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.readouts dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin-top: 18px;
+}
+
+.readouts dt {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.readouts dd {
+  font: 500 1.0625rem/1.4 var(--mono);
+}
+
+/* ---- Wide screens: text on the left, the drawing held in view on the right ---- */
+
+@media (min-width: 1000px) {
+  .built {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    grid-template-areas:
+      'head head'
+      'spine figure'
+      'steps figure';
+    grid-template-rows: auto auto 1fr;
+    column-gap: clamp(24px, 3vw, 56px);
+    align-items: start;
+  }
+
+  .built > h2 {
+    grid-area: head;
+  }
+
+  .spine {
+    grid-area: spine;
+    margin-bottom: 40px;
+  }
+
+  .built__steps {
+    grid-area: steps;
+  }
+
+  .built__figure {
+    grid-area: figure;
+    position: sticky;
+    top: 0;
+  }
+
+  /*
+   * Beyond the drawing's corners, the sheets' names need about 136px on the right and the
+   * callouts about 106px on the left, on a small screen as on a large one. The sheet is
+   * sized to leave both, and the drawing stands left of centre by half the difference.
+   */
+  .stack--exploded {
+    --shift: 15px;
+    --S: min(40cqw, (50cqw - 121px) / ((1 + 1 / var(--ratio)) * 0.3536), (100svh - 200px) / 2.12);
+  }
+
+  .stack--exploded .iso {
+    left: calc(50% - var(--shift));
+  }
+}
+
+/* ---- Narrow screens: a steeper, simpler drawing ---- */
+
+@media (max-width: 999px) {
+  .built {
+    row-gap: 20px;
+  }
+
+  .stack--exploded {
+    --rx: 64deg;
+    --gr: 0.4;
+    /* Held at the top of the screen (below), it leaves the lower two fifths to the text. */
+    --S: min(56cqw, max(96px, (58svh - 130px) / 1.78));
+    --pad-top: 66px;
+    --pad-bottom: 8px;
+    /* Fewer details: the side streets go, and the callouts that repeat the text. */
+    --minor: 0;
+  }
+
+  .stack--exploded .call:not(.call--panel) {
+    display: none;
+  }
+
+  /* No margin to stand in, so the names sit above each sheet's left-hand corner. */
+  .stack--exploded .pin.tag {
+    left: 0;
+    top: 100%;
+  }
+
+  .stack--exploded .tag::before {
+    display: none;
+  }
+
+  /* The names cross the sheets' edges here, so each stands on a slip of the ground's colour. */
+  .stack--exploded .tag__text {
+    /* A small drawing leaves room beside it, so the names step out and clear the stops. */
+    left: calc(-4cqw - min(28px, (56cqw - var(--S)) / 2));
+    top: auto;
+    bottom: calc(var(--gap) * 0.45);
+    padding: 1px 5px 2px;
+    background: var(--film);
+  }
+
+  /* The panel stands above the top sheet instead of beside it. */
+  .stack--exploded .call--panel {
+    --panel: 12.5rem;
+    --reach-length: 1px;
+    --drop-length: calc(var(--S) * 0.36);
+  }
+
+  .stack--exploded .call--panel .call__text {
+    left: calc(var(--S) * -0.34);
+  }
+}
+
+/*
+ * ---- With motion: the scroll takes the drawing apart ----
+ *
+ * `.live` is set before first paint when JavaScript runs and motion is welcome. The
+ * sheets start together; motion.ts lifts them as the first step comes up, and sets
+ * `data-focus` to the step being read.
+ */
+
+.live [data-stack] .layer {
+  transform: translateZ(calc((var(--i) - var(--mid)) * 0.6px));
+}
+
+.live [data-stack] :is(.tag, .guide, .call) {
+  opacity: 0;
+}
+
+/* Until the script has read where the page is, show the sheets and nothing else. */
+.live [data-stack]:not([data-ready]) :is(.tag, .guide, .call) {
+  opacity: 0 !important;
+}
+
+.live [data-stack][data-apart] :is(.tag, .guide) {
+  opacity: 1;
+}
+
+.live [data-stack][data-focus='all'] .call,
+.live [data-stack][data-focus='1'] [data-n='1'] > .call,
+.live [data-stack][data-focus='2'] [data-n='2'] > .call,
+.live [data-stack][data-focus='3'] [data-n='3'] > .call,
+.live [data-stack][data-focus='4'] [data-n='4'] > .call,
+/* Together, the stack is the editor: its panel belongs in the picture. */
+.live [data-stack][data-focus='0'] .call--panel {
+  opacity: 1;
+}
+
+.live [data-stack][data-focus='1'] .layer:not([data-n='1']) > :is(.sheet, .mark, .inplane),
+.live [data-stack][data-focus='2'] .layer:not([data-n='2']) > :is(.sheet, .mark, .inplane),
+.live [data-stack][data-focus='3'] .layer:not([data-n='3']) > :is(.sheet, .mark, .inplane),
+.live [data-stack][data-focus='4'] .layer:not([data-n='4']) > :is(.sheet, .mark, .inplane) {
+  opacity: 0.22;
+}
+
+.live .step {
+  transition: opacity 260ms ease;
+}
+
+@media (min-width: 1000px) {
+  .live .spine {
+    display: grid;
+    align-content: center;
+    min-height: calc(100svh - 120px);
+    margin-bottom: 0;
+  }
+
+  .live .built__figure {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100svh;
+  }
+
+  .live .step {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 74svh;
+    border-top: 0;
+  }
+
+  .live .built__steps {
+    padding-bottom: 26svh;
+  }
+}
+
+@media (max-width: 999px) {
+  .live .built__figure {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 6px var(--gutter) 10px;
+    border-bottom: 1px solid var(--hair);
+    background: var(--film);
+  }
+
+  .live .built__figure figcaption {
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  .live .step {
+    min-height: 42svh;
+    border-top: 0;
+  }
+
+  /* The last step ends with its text, so no empty screen follows it. */
+  .live .step:last-child {
+    min-height: 0;
+  }
+
+  .live .built__steps {
+    padding-bottom: 12svh;
+  }
+}
+
+/* ---- Try the idea: the same sheets, lying together, seen from above ---- */
+
+.try__body {
+  display: grid;
+  gap: 28px;
+}
+
+.try .vehicle {
+  margin-top: 24px;
+}
+
+/* No taller than the screen, so the whole trip and the switch can be seen at once. */
+.try__figure {
+  max-width: clamp(320px, 62svh, 640px);
+}
+
+.try__figure figcaption {
+  margin-top: 8px;
+  text-align: right;
+}
+
+.stack--flat {
+  --rx: 0deg;
+  --rz: 0deg;
+  --gr: 0;
+  --S: 100cqw;
+  --pad-top: 0px;
+  --pad-bottom: 0px;
+  height: calc(var(--S) / var(--ratio));
+  border: 1px solid var(--ink);
+}
+
+.stack--flat .layer {
+  transform: none;
+}
+
+/* From above there is nothing to stand on: marks sit on their spot, names in the margin go. */
+.stack--flat .mark {
+  --post: 0px;
+}
+
+.stack--flat .mark > * {
+  translate: -50% 50%;
+}
+
+.stack--flat .mark > *::after,
+.stack--flat :is(.tag, .call, .layer[data-layer='app']) {
+  display: none;
+}
+
+.stack--flat .frame g {
+  display: none;
+}
+
+.stack--flat .film:not(.film--paper) {
+  fill: none;
+}
+
+.stack--flat .route {
+  stroke-width: 8;
+}
+
+.stack--exploded .inplane {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .try__body {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    column-gap: clamp(24px, 3vw, 56px);
+    align-items: start;
+  }
+}
+
+/* ---- Decisions, the bug, onward ---- */
+
+.decisions {
+  display: grid;
+  gap: 0;
+}
+
+.decisions li {
+  padding-block: 20px;
+  border-top: 1px solid var(--hair);
+}
+
+.decisions li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.decisions h3 {
+  margin-bottom: 6px;
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.decisions p {
+  max-width: 30em;
+}
+
+@media (min-width: 760px) {
+  .decisions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(32px, 5vw, 96px);
+  }
+
+  .decisions li:nth-child(2) {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+.onward {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 32px;
+  margin-top: clamp(56px, 8vw, 112px);
+  padding-top: 16px;
+  border-top: 1px solid var(--ink);
+}

@@ -1,0 +1,4 @@
+node_modules
+.ssr
+src/generated
+public/figures

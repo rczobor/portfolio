@@ -1,0 +1,26 @@
+{
+  "name": "portfolio-10-layers",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "geo": "node scripts/build-geo.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build-geo.mjs && tsc --noEmit && vite build --ssr src/pages.tsx --outDir .prerender && vite build"
+  },
+  "dependencies": {
+    "@fontsource-variable/azeret-mono": "^5.2.0",
+    "@fontsource/barlow": "^5.2.0",
+    "@fontsource/barlow-semi-condensed": "^5.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.1"
+  }
+}
