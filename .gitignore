@@ -1,5 +1,14 @@
 node_modules
 dist
+# The designs under review are built on their own, and the site's build only copies them
+# (scripts/build-designs.ts), so their built files are kept while the review lasts.
+!/alternatives/01-night-drive/dist
+!/alternatives/02-relief/dist
+!/alternatives/03-editor/dist
+!/alternatives/07-lines/dist
+!/alternatives/10-layers/dist
+!/alternatives/11-canvas/dist
+!/alternatives/13-bento/dist
 .tanstack
 .wrangler
 test-results

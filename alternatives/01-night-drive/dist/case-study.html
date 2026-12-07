@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>A live map of Tesco&#39;s own road rules | Róbert Czobor</title>
+    <meta name="description" content="How I built the map-management tool behind Tesco&#39;s routing platform: the problem, the decisions and one bug." />
+    <meta name="theme-color" content="#edeff2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#070b15" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script>
+      // Before first paint: note that scripts run, and apply a theme chosen on an earlier visit.
+      document.documentElement.classList.add('js')
+      try {
+        const theme = localStorage.getItem('theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch {}
+    </script>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/bricolage-grotesque-latin-opsz-normal-Cre6nC2_.woff2" />
+    <script type="module" crossorigin src="./assets/case-study-DMoRcE0w.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/theme-DXK9Cgdk.css">
+  </head>
+  <body>
+    
+    
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top">
+    <a class="top-name" href="./">Róbert Czobor</a>
+    <nav class="top-nav" aria-label="Sections">
+      <a href="./#work" class="top-link top-link--work">Work</a><a href="./#projects" class="top-link top-link--projects">Projects</a><a href="./#contact" class="top-link top-link--contact">Contact</a>
+    </nav>
+    <button class="theme" type="button" hidden>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <circle class="theme-sun" cx="12" cy="12" r="4.2" />
+        <path class="theme-rays" d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" />
+        <path class="theme-moon" d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1Z" />
+      </svg>
+    </button>
+  </header>
+
+    <main class="study" id="content">
+      <header class="study-head">
+        <p class="study-back"><a href="./" class="quiet-link">← All work</a></p>
+        <h1 class="headline">A live map of Tesco&#39;s own road rules</h1>
+        <p class="lead">I lead the frontend of Tesco&#39;s routing platform: the tool planners use to keep the company&#39;s own road rules on a commercial base map, and the routes that depend on them.</p>
+      </header>
+
+      <ul class="figures">
+        <li><strong>Hours → under an hour</strong> <span>for a road change to go live</span></li><li><strong>Years → months</strong> <span>between base map updates</span></li><li><strong>April 2024</strong> <span>first production release, shipping continuously since</span></li>
+      </ul>
+
+      <dl class="facts">
+        <div><dt>Role</dt><dd>Lead UI engineer</dd></div><div><dt>Period</dt><dd>2023–present</dd></div><div><dt>Where it runs</dt><dd>UK, Ireland and Central Europe</dd></div><div><dt>Stack</dt><dd>React, TypeScript, Vite, MapLibre GL, TanStack Router, Query and Form, Vitest, Playwright</dd></div><div><dt>Also</dt><dd>24/7 on-call for the whole platform, shared with four other engineers</dd></div>
+      </dl>
+
+      
+  <section class="part" aria-labelledby="problem-heading">
+    <h2 id="problem-heading" class="part-heading">The problem</h2>
+    <div class="part-body"><p>Tesco plans its deliveries from travel times between depots, stores and customers. The in-house routing engines behind those plans ran on a static map. One road change took hours to reach planners, the base map was refreshed every few years, and only a handful of specialists could use the map tool.</p></div>
+  </section>
+
+      
+  <section class="part" aria-labelledby="built-heading">
+    <h2 id="built-heading" class="part-heading">What I built</h2>
+    <div class="part-body"><p>The platform takes routing and a base map from a commercial provider and adds Tesco&#39;s own rule layer on top. I designed and built the web application for that layer. Planners, risk assessors and transport managers use it to close roads, change the limits on a road, draw areas to avoid, set speed zones and control turns per vehicle type. Every edit goes through approval, can be undone and keeps a version history.</p></div>
+  </section>
+
+      
+  <figure class="editor">
+    <svg viewBox="0 0 720 460" role="img" aria-label="An illustration of the editor, not a screenshot: the real tool is internal.">
+      <defs>
+        <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line class="editor-hatch" x1="0" y1="0" x2="0" y2="9" />
+        </pattern>
+        <clipPath id="editor-frame"><rect width="720" height="460" rx="6" /></clipPath>
+      </defs>
+      <g clip-path="url(#editor-frame)">
+        <rect class="editor-map" width="720" height="460" />
+        <g class="editor-streets">
+          <path d="M-10 96 180 78 400 110 560 80 730 92" />
+          <path d="M-10 290 150 276 330 306 520 290 730 318" />
+          <path d="M-10 412 190 428 400 400 540 424" />
+          <path d="M96 -10 110 180 78 470" />
+          <path d="M270 -10 286 160 258 350 280 470" />
+          <path d="M470 -10 452 130 492 300 470 470" />
+          <path d="M180 78 228 182 286 160M330 306 360 226 452 130M150 276 228 182" />
+        </g>
+        <path class="editor-main" d="M-10 186 110 182 228 182 360 226 492 300 590 356 540 424 556 470" />
+        <path class="editor-selected-case" d="M228 182 360 226 492 300" />
+        <path class="editor-selected" d="M228 182 360 226 492 300" />
+        <g class="editor-handles">
+          <rect x="222" y="176" width="12" height="12" />
+          <rect x="354" y="220" width="12" height="12" />
+          <rect x="486" y="294" width="12" height="12" />
+        </g>
+        <path class="editor-avoid" d="M52 316 214 334 244 420 132 448 40 404Z" />
+        <text class="editor-label" x="56" y="304">Avoid area</text>
+        <g transform="translate(322 142)">
+          <circle class="editor-sign" r="24" />
+          <text class="editor-sign-text" y="8" text-anchor="middle">30</text>
+        </g>
+        <g class="editor-panel-group" transform="translate(446 26)">
+          <rect class="editor-panel" width="250" height="166" rx="4" />
+          <text class="editor-panel-title" x="20" y="42">Selected road</text>
+          <line class="editor-rule" x1="20" x2="230" y1="60" y2="60" />
+          <text class="editor-panel-key" x="20" y="96">Max height</text>
+          <text class="editor-panel-value" x="230" y="96" text-anchor="end">3.8 m</text>
+          <circle class="editor-dot" cx="25" cy="133" r="5" />
+          <text class="editor-panel-status" x="40" y="138">Edited · awaiting approval</text>
+        </g>
+      </g>
+    </svg>
+    <figcaption>An illustration of the editor, not a screenshot: the real tool is internal.</figcaption>
+  </figure>
+
+
+      <section class="part part--demo" aria-labelledby="demo-heading">
+  <div class="demo">
+    <div class="demo-side">
+      <h2 id="demo-heading" class="part-heading">Try the idea</h2>
+      <p>A toy version of the core behaviour: the same trip planned for two vehicles. Gubacsi híd in Budapest carries a 12-tonne limit, so the HGV is sent the long way round.</p>
+      <fieldset class="demo-vehicles">
+        <legend>Vehicle</legend>
+        
+            <label class="demo-vehicle">
+              <input type="radio" name="vehicle" value="van" checked />
+              <span>Van · 3.5 t</span>
+            </label>
+          
+            <label class="demo-vehicle">
+              <input type="radio" name="vehicle" value="hgv" />
+              <span>HGV · 26 t</span>
+            </label>
+          
+      </fieldset>
+      
+          <dl class="demo-readouts" data-vehicle="van">
+            <div><dt>Distance</dt><dd>3.4 km</dd></div>
+            <div><dt>Drive time</dt><dd>7 min</dd></div>
+            <div><dt>Gubacsi híd</dt><dd class="demo-verdict">Allowed</dd></div>
+          </dl>
+        
+          <dl class="demo-readouts" data-vehicle="hgv">
+            <div><dt>Distance</dt><dd>8.6 km</dd></div>
+            <div><dt>Drive time</dt><dd>17 min</dd></div>
+            <div><dt>Gubacsi híd</dt><dd class="demo-verdict">Avoided</dd></div>
+          </dl>
+        
+    </div>
+    <figure class="demo-figure">
+      <div class="demo-map" style="aspect-ratio:995.9/1250.9">
+        <div class="demo-streets">
+          <div class="demo-water"></div>
+          <div class="demo-roads"></div>
+        </div>
+        <svg viewBox="0 0 995.9 1250.9" role="img" aria-label="Map of a trip in Budapest whose route changes with the vehicle">
+          <path class="demo-route" data-vehicle="van" pathLength="1" d="M196.9 1056.4L206.5 1056.9L211.6 966.6L253.5 968.5L310.1 973L430.1 979.9L437.3 978L484.3 952.1L492.1 948.8L496.1 947.9L684.8 925.4L706.2 925.7L731.9 922.9L751.1 951.8L822.7 1048.3L787.5 1078L784.2 1079.7L780.2 1079.4L774.4 1076.6L768 1067.5" /><path class="demo-route" data-vehicle="hgv" pathLength="1" d="M196.9 1056.4L206.5 1056.9L214.2 921.5L215.5 914L237 867.6L239.2 854.3L238.8 805.1L237.5 761.1L233.6 717.5L221.7 372.2L221 342.5L221.5 328.6L224 312.2L227.4 296.3L235.5 270.5L256.7 169.9L261.2 152.6L264.8 145.7L286.8 116.5L290.1 113.1L294.5 109.8L328.8 90.9L350.1 127.3L353.8 135.9L367.4 161L424.3 263L487.6 375.3L502.5 399.7L511.3 417.8L550.8 524.8L626.7 726.4L631.2 748.6L650.4 890.4L653.9 905.1L659.6 920.4L673.9 948.8L732.1 1027.2L739.8 1040.2L765.7 1075.5L772.5 1080.5L779.1 1082.5L781.9 1082.5L785.5 1080.8L787.5 1078L782.5 1080L776.1 1077.8L774.4 1076.6L768 1067.5" />
+          <path class="demo-bridge" d="M523.1 944.6L572.9 938.5" />
+          <g class="demo-limit" transform="translate(548 892.6)">
+            <g class="demo-pin">
+              <circle r="24" />
+              <text y="7" text-anchor="middle">12 t</text>
+              <text class="demo-limit-name" x="34" y="7">Gubacsi híd</text>
+            </g>
+          </g>
+          
+              <g class="demo-end" transform="translate(197.3 1050.8)">
+                <g class="demo-pin">
+                  <circle r="17" />
+                  <text y="7" text-anchor="middle">A</text>
+                </g>
+              </g>
+            
+              <g class="demo-end" transform="translate(776.1 1061.9)">
+                <g class="demo-pin">
+                  <circle r="17" />
+                  <text y="7" text-anchor="middle">B</text>
+                </g>
+              </g>
+            
+        </svg>
+      </div>
+      <figcaption><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></figcaption>
+    </figure>
+  </div>
+</section>
+
+      
+  <section class="part" aria-labelledby="decisions-heading">
+    <h2 id="decisions-heading" class="part-heading">Decisions</h2>
+    <div class="part-body"><ul class="decisions">
+          <li><h3>MapLibre GL over Leaflet</h3><p>Vector tiles are drawn on the GPU, so the map stays responsive under layers the old tool could not show.</p></li><li><h3>State in the URL, versioned</h3><p>Any view can be shared as a link. The state format carries a version and old links are migrated, so a link from last year still opens.</p></li><li><h3>Tests as the safety net</h3><p>A large suite of unit, component and end-to-end tests runs on every change, which is what lets a small frontend team release often.</p></li><li><h3>Map updates as a workflow</h3><p>When a new base map arrives, the tool flags the edits that conflict with it and hands the review to the business users who own them.</p></li>
+        </ul></div>
+  </section>
+
+      
+  <section class="part" aria-labelledby="bug-heading">
+    <h2 id="bug-heading" class="part-heading">One bug worth telling</h2>
+    <div class="part-body"><p>During the production rollout the map began to leak memory. Heap snapshots traced it to MapLibre GL itself: markers kept an event listener after they were removed. I fixed it upstream, and the maintainers shipped it the same day as <a href="https://github.com/maplibre/maplibre-gl-js/pull/4284">release 4.4.1</a>.</p></div>
+  </section>
+
+
+      <nav class="study-next" aria-label="More work">
+        <a href="./" class="quiet-link">← All work</a><a href="https://www.ishares.com/us/products/etf-investments" class="quiet-link">Next: iShares fund screener →</a>
+      </nav>
+      
+  <section class="contact" id="contact" aria-labelledby="contact-heading">
+    <h2 id="contact-heading" class="display">Get in touch</h2>
+    <a class="contact-email" href="mailto:robert.czobor16@gmail.com">robert.czobor16@gmail.com</a>
+    <ul class="contact-links">
+      <li><a href="https://www.linkedin.com/in/robert-czobor/">LinkedIn</a></li><li><a href="https://github.com/rczobor">GitHub</a></li><li><a href="./cv.pdf">Download CV (PDF)</a></li>
+    </ul>
+  </section>
+
+    </main>
+    
+  <footer class="foot">
+    <p>Budapest, Hungary · 47.4979° N, 19.0402° E</p>
+    <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></p>
+  </footer>
+
+  
+  </body>
+</html>

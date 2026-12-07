@@ -1,0 +1,1 @@
+import{n as e,t}from"./theme-D-1B62Os.js";var n=e=>[...document.querySelectorAll(e)];t(),e(()=>({chapters:n(`[data-chapter]`),spots:n(`[data-spot]`),spotLayer:n(`[data-spots]`)[0],ticks:n(`[data-tick]`)}));
