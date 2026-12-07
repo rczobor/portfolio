@@ -14,6 +14,19 @@ const GROUND = { light: 'rgb(246, 247, 244)', dark: 'rgb(14, 17, 19)' }
 // The tests never reach Mapbox. The build they run against has a made-up token, and this
 // answers the map's requests itself: an empty style in place of the real one, nothing else.
 test.beforeEach(async ({ page }) => {
+  // Chrome here reports a pointer resting in the page's top-left corner once the page is laid
+  // out, as a move that goes nowhere. The hero map takes any move for the visitor's first
+  // input (see LiveMap.tsx), so whether it starts by itself depends on whether its code is
+  // listening by then. Only the tests move the pointer here, so that move is dropped.
+  await page.addInitScript(() => {
+    addEventListener(
+      'pointermove',
+      (event) => {
+        if (!event.movementX && !event.movementY) event.stopImmediatePropagation()
+      },
+      { capture: true },
+    )
+  })
   await page.route(/^https:\/\/[^/]*\.mapbox\.com\//, (route) =>
     route.request().url().includes('/styles/v1/')
       ? route.fulfill({ json: { version: 8, sources: {}, layers: [] } })

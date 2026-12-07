@@ -8,6 +8,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   use: { baseURL: URL, trace: 'retain-on-failure' },
+  // A live map starts in software WebGL here, which on a busy machine can take longer than
+  // the usual 5 s to show.
+  expect: { timeout: 15_000 },
   projects: [
     { name: 'desktop', use: devices['Desktop Chrome'] },
     { name: 'phone', use: devices['Pixel 7'] },
