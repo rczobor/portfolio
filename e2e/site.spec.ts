@@ -159,6 +159,10 @@ test('the home headline never leaves one word alone on its last line', async ({ 
 })
 
 test('the home headline breaks the same way on a phone as beside the map', async ({ page }) => {
+  // One still frame of the background. Animated, it redraws a canvas of up to 3840 x 1946
+  // pixels in software WebGL on every frame at these widths, and each step here waits its
+  // turn behind those frames: 8 s on two cores against 1 s still.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await page.setViewportSize({ width: 390, height: 844 })
   const phone = await headlineLines(page)
