@@ -7,6 +7,9 @@ const SHELL = '/designs/'
 const framed = (page: Page) => page.evaluate(() => document.querySelector('iframe')?.contentWindow?.location.pathname)
 
 test('the bar switches the design in the frame, and back returns to the one before', async ({ page }) => {
+  // The designs then draw one still frame. Animating in software WebGL, they slow the tests
+  // running beside this one.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(SHELL)
   await expect(page).toHaveTitle('Designs')
   const bar = page.getByRole('navigation', { name: 'Designs' })
