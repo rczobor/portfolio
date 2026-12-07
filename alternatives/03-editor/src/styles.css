@@ -1,0 +1,1582 @@
+/*
+ * One document, three layouts.
+ *
+ *   1. The plain page: the default, and all there is with JavaScript off.
+ *   2. The editor as a column (below 960 px): the same page under a strip of live map.
+ *   3. The editor as panels (960 px and up): list, map, inspector.
+ *
+ * The script in the page head sets `data-view` on <html> before the first paint, so
+ * `html[data-view]` also means "JavaScript is running".
+ */
+
+@font-face {
+  font-family: 'Geist Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Hungarian needs ő and ű, which live here. */
+@font-face {
+  font-family: 'Geist Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../node_modules/@fontsource-variable/geist/files/geist-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Geist Mono Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Geist Mono Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  color-scheme: light dark;
+  --sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --panel: light-dark(#fbfbfa, #181b1f);
+  --raised: light-dark(#ffffff, #20242a);
+  --sunken: light-dark(#e7e9e7, #101316);
+  --dot: light-dark(#cdd1ce, #252a31);
+  --line: light-dark(#e3e5e3, #282d34);
+  --line-strong: light-dark(#cfd3d0, #3a414b);
+  --hover: light-dark(#f0f1ef, #21262c);
+  --text: light-dark(#16191c, #e8eaed);
+  --text-2: light-dark(#535c64, #a9b2bb);
+  --text-3: light-dark(#626b73, #8d969f);
+  --accent: light-dark(#2f5bea, #8ea6ff);
+  --on-accent: light-dark(#ffffff, #0e1220);
+  --accent-soft: light-dark(#e8edfd, #252d48);
+  --accent-text: light-dark(#2348c4, #abbcff);
+  --pending: light-dark(#8f5400, #f0b44c);
+  --ok: light-dark(#1b7046, #63cf92);
+  --no: light-dark(#b3261e, #ff8076);
+  --float: 0 1px 2px rgb(0 0 0 / 0.08), 0 6px 18px -6px rgb(0 0 0 / 0.22);
+
+  --bar: 52px;
+  /* Of the small viewport, so the strip keeps its height while a phone's toolbar slides away. */
+  --strip: clamp(184px, 25svh, 232px);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--panel);
+  color: var(--text);
+  font: 400 1rem/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+dl,
+dd,
+figure,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+ul {
+  list-style: none;
+}
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+p,
+li {
+  text-wrap: pretty;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+a {
+  color: inherit;
+}
+code,
+kbd {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
+.icon {
+  flex: none;
+}
+
+/* What only works with JavaScript is not there without it. */
+html:not([data-view]) .live {
+  display: none !important;
+}
+
+/* --- Top bar ---------------------------------------------------------------------------- */
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--bar);
+  padding: 0 8px 0 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8125rem;
+}
+.name {
+  display: flex;
+  flex: 1 1 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: inherit;
+}
+.name a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  text-decoration: none;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--panel);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.search,
+.icon-button,
+.views button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-2);
+}
+.search span,
+.search kbd,
+.views span,
+.bar .cv {
+  display: none;
+}
+.views {
+  display: flex;
+}
+.views button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--hover);
+}
+html:not([data-view]) .bar .cv {
+  display: inline-flex;
+}
+/* The narrowest phones have room for one view button: the one that changes something. */
+@media (max-width: 359.98px) {
+  .bar {
+    padding-left: 12px;
+  }
+  .views button[aria-pressed='true'] {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .search:hover,
+  .icon-button:hover,
+  .views button:hover {
+    color: var(--text);
+    background: var(--hover);
+  }
+}
+
+/* --- Buttons and links ------------------------------------------------------------------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.button.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.button:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) {
+  .button:hover {
+    border-color: var(--text-3);
+  }
+  .button.primary:hover {
+    border-color: transparent;
+    background: color-mix(in oklab, var(--accent) 88%, var(--text));
+  }
+}
+.doc p a,
+.doc dd a {
+  color: var(--accent-text);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.doc .actions a {
+  color: var(--text);
+}
+.doc .actions a.primary {
+  color: var(--on-accent);
+}
+.icon-out {
+  width: 0.85em;
+  height: 0.85em;
+  margin-left: 0.25em;
+  vertical-align: -0.05em;
+}
+
+/* --- The list --------------------------------------------------------------------------- */
+
+.layers {
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.layers a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  color: var(--text);
+  text-decoration: none;
+}
+.layers .icon {
+  color: var(--text-3);
+}
+.layers a[aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 500;
+}
+.layers a[aria-current] .icon,
+.layers a[aria-current] .layer-meta {
+  color: var(--accent-text);
+}
+.layers a:focus-visible {
+  outline-offset: -2px;
+  border-radius: 7px;
+}
+@media (hover: hover) {
+  .layers a:not([aria-current]):hover {
+    background: var(--hover);
+  }
+}
+.layer-title {
+  min-width: 0;
+}
+.layer-meta {
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--text-3);
+  font: 400 0.6875rem var(--mono);
+  white-space: nowrap;
+}
+.layer-group-title {
+  display: block;
+  padding: 18px 10px 5px;
+  color: var(--text-3);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* --- The document ------------------------------------------------------------------------ */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+/* With JavaScript off on a narrow screen the contents come after the text, as an index. */
+.layers {
+  order: 3;
+  padding: 8px 12px 32px;
+  border-top: 1px solid var(--line);
+}
+html[data-view] .layers {
+  display: none;
+}
+.viewport,
+.status {
+  display: none;
+}
+
+.doc {
+  width: 100%;
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0 20px 72px;
+}
+.item {
+  padding: 28px 0 4px;
+  scroll-margin-top: calc(var(--bar) + 4px);
+}
+.item > * + * {
+  margin-top: 12px;
+}
+.group {
+  margin-top: 44px;
+}
+.group-title {
+  padding-top: 14px;
+  border-top: 1px solid var(--line-strong);
+  color: var(--text-3);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.item-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+.item-title:focus,
+.headline:focus,
+.case-headline:focus {
+  outline: none;
+}
+.meta {
+  margin-top: 4px !important;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+.coords {
+  margin-left: 12px;
+  color: var(--text-3);
+  font: 400 0.75rem var(--mono);
+  white-space: nowrap;
+}
+.stack {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+.more a {
+  font-weight: 500;
+}
+.bullets {
+  display: grid;
+  gap: 8px;
+  padding-left: 1.05em;
+  list-style: disc;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+.bullets ::marker {
+  color: var(--line-strong);
+}
+.bullets strong {
+  color: var(--text);
+  font-weight: 550;
+}
+
+.about {
+  padding-top: 32px;
+}
+.eyebrow {
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.headline {
+  margin-top: 10px !important;
+  font-size: clamp(1.875rem, 1.2rem + 3.2vw, 3rem);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+}
+.lede {
+  margin-top: 16px !important;
+  color: var(--text-2);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px !important;
+}
+
+.case-headline {
+  font-size: clamp(1.625rem, 1.2rem + 2vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.figures {
+  display: grid;
+  margin-top: 24px !important;
+  border-top: 1px solid var(--line);
+}
+.figures li {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.figures strong {
+  font-size: 1.3125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.figures span {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+.props {
+  border-top: 1px solid var(--line);
+  font-size: 0.875rem;
+}
+.figures + .props,
+.props.skills {
+  margin-top: 28px;
+}
+.props > div {
+  display: grid;
+  grid-template-columns: 7.25rem minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.props dt {
+  color: var(--text-2);
+}
+.decision {
+  margin-top: 22px !important;
+}
+.decision h4 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.decision p {
+  margin-top: 4px;
+  color: var(--text-2);
+}
+.link-state {
+  margin-top: 12px;
+}
+.link-state code {
+  overflow-wrap: anywhere;
+}
+.link-state a {
+  display: inline-block;
+  padding-block: 2px;
+}
+
+.still {
+  margin-top: 20px !important;
+}
+.still img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--sunken);
+}
+.still figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.credit {
+  margin-left: auto;
+  white-space: nowrap;
+}
+/* A small link gets a finger-sized area around it, upwards over the picture, without moving the text. */
+.credit,
+.map-info a {
+  position: relative;
+}
+@media (pointer: coarse) {
+  .credit::after,
+  .map-info a::after {
+    content: '';
+    position: absolute;
+    inset: -24px -6px -6px;
+  }
+}
+
+/* The routing demo. The document lists both vehicles; the editor shows the chosen one. */
+.vehicles {
+  display: flex;
+  gap: 2px;
+  width: fit-content;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--hover);
+}
+.vehicles legend {
+  float: left;
+  align-self: center;
+  padding: 0 10px 0 9px;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+}
+.vehicles label {
+  position: relative;
+  display: grid;
+}
+.vehicles input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.vehicles label span {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 7px;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.vehicles input:checked + span {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    0 1px 2px rgb(0 0 0 / 0.08);
+}
+.vehicles input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.plans {
+  display: grid;
+  gap: 20px;
+  margin-top: 16px;
+}
+.plan-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.swatch {
+  width: 26px;
+  border-top: 3px solid var(--accent);
+}
+.plan[data-vehicle='hgv'] .swatch {
+  border-top-style: dotted;
+}
+.readouts dd {
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.readouts .limit {
+  margin-left: 2px;
+  color: var(--pending);
+  font: 500 0.75rem var(--mono);
+  white-space: nowrap;
+}
+.readouts [data-bridge='allowed'] {
+  color: var(--ok);
+}
+.readouts [data-bridge='avoided'] {
+  color: var(--no);
+}
+html[data-view='editor'][data-vehicle='van'] .plan[data-vehicle='hgv'],
+html[data-view='editor'][data-vehicle='hgv'] .plan[data-vehicle='van'],
+html[data-view='editor'] .plan-title,
+html[data-view='doc'] .vehicles {
+  display: none;
+}
+
+.contact .item-title {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+.email {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+.contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px !important;
+}
+.small {
+  margin-top: 28px !important;
+  color: var(--text-3);
+  font: 400 0.75rem var(--mono);
+}
+
+@media (min-width: 640px) {
+  html:not([data-view='editor']) .figures {
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 24px;
+  }
+  html:not([data-view='editor']) .figures strong {
+    font-size: 1.1875rem;
+  }
+  html:not([data-view='editor']) .plans {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 32px;
+  }
+}
+
+/* The plain page on a wide screen: contents down the left, text beside them. */
+@media (min-width: 960px) {
+  html:not([data-view='editor']) .app {
+    display: grid;
+    grid-template-columns: minmax(24px, 1fr) 232px minmax(0, 44rem) minmax(24px, 1fr);
+    column-gap: 40px;
+    align-content: start;
+  }
+  html:not([data-view='editor']) .bar {
+    grid-column: 1 / -1;
+  }
+  html:not([data-view='editor']) .layers {
+    display: block;
+    order: 0;
+    grid-area: 2 / 2;
+    position: sticky;
+    top: var(--bar);
+    align-self: start;
+    max-height: calc(100dvh - var(--bar));
+    overflow-y: auto;
+    padding: 28px 0 32px;
+    border: 0;
+  }
+  html:not([data-view='editor']) .doc {
+    grid-area: 2 / 3;
+    margin: 0;
+    padding: 4px 0 120px;
+  }
+  .layers a {
+    min-height: 30px;
+    padding: 4px 8px;
+    font-size: 0.8125rem;
+  }
+  .layer-group-title {
+    padding: 16px 8px 4px;
+  }
+}
+
+/* --- The bar on a wide screen ------------------------------------------------------------- */
+
+@media (min-width: 960px) {
+  :root {
+    --bar: 44px;
+  }
+  .bar {
+    gap: 8px;
+    padding: 0 10px 0 12px;
+  }
+  .name {
+    font-size: 0.8125rem;
+  }
+  /* The name and the tools take equal shares, so the search field sits in the middle of the window in either view. */
+  .tools {
+    flex: 1 1 0;
+  }
+  .name a {
+    gap: 9px;
+    min-height: 28px;
+  }
+  .mark {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+  }
+  .search {
+    justify-content: flex-start;
+    width: clamp(180px, 22vw, 300px);
+    height: 28px;
+    padding: 0 6px 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--hover);
+    color: var(--text-3);
+  }
+  .search span,
+  .search kbd,
+  .views span {
+    display: inline;
+  }
+  .search kbd {
+    margin-left: auto;
+    padding: 1px 5px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--panel);
+    font-size: 0.6875rem;
+  }
+  .views {
+    gap: 1px;
+    padding: 2px;
+    border-radius: 7px;
+    background: var(--hover);
+  }
+  .views button {
+    gap: 6px;
+    height: 24px;
+    padding: 0 9px 0 7px;
+    border-radius: 5px;
+    font-weight: 500;
+  }
+  .views button[aria-pressed='true'] {
+    background: var(--raised);
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      0 1px 2px rgb(0 0 0 / 0.06);
+  }
+  .icon-button {
+    min-width: 28px;
+    height: 28px;
+    border-radius: 6px;
+  }
+  .bar .cv {
+    display: inline-flex;
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: 6px;
+    font-size: 0.8125rem;
+  }
+}
+
+/* --- The map panel ------------------------------------------------------------------------ */
+
+.viewport {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--sunken);
+  /* The pasteboard the map's sheets lie on. */
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+.viewport canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The strip lets a finger scroll the page; the panel takes the gesture for itself. */
+  touch-action: pan-y;
+}
+.viewport canvas:focus-visible {
+  outline-offset: -3px;
+}
+.viewport canvas,
+.overlay {
+  transition: opacity 130ms ease-out;
+}
+.viewport[data-cut] canvas,
+.viewport[data-cut] .overlay {
+  opacity: 0;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.viewport:not([data-ready]) .overlay,
+.viewport:not([data-ready]) .map-info,
+.viewport:not([data-ready]) .zoom {
+  visibility: hidden;
+}
+.anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+.anchor > * {
+  pointer-events: auto;
+}
+.anchor:has([aria-current]) {
+  z-index: 2;
+}
+
+/* An office. The dot sits on the place; the label beside it. */
+.marker {
+  position: absolute;
+  top: -15px;
+  left: -8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.marker::before {
+  content: '';
+  position: absolute;
+  inset: -7px -6px -7px -14px;
+}
+.marker-dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 4px solid var(--accent);
+  border-radius: 50%;
+  background: var(--raised);
+  box-shadow: 0 0 0 2px var(--raised);
+}
+.marker-label {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 3px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--raised);
+  box-shadow: var(--float);
+  color: var(--text);
+}
+.marker-label b {
+  font-weight: 600;
+}
+.marker-label span {
+  color: var(--text-2);
+  font: 400 0.6875rem var(--mono);
+}
+.marker[aria-current] .marker-dot {
+  background: var(--accent);
+  box-shadow:
+    0 0 0 2px var(--raised),
+    0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.marker[aria-current] .marker-label {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.marker[aria-current] .marker-label span {
+  color: inherit;
+  opacity: 0.85;
+}
+.marker:focus-visible {
+  outline: none;
+}
+.marker:focus-visible .marker-label {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .marker:not([aria-current]):hover .marker-label {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+}
+
+.map-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px var(--raised),
+    0 0 3px var(--raised),
+    0 0 3px var(--raised),
+    0 0 3px var(--raised);
+}
+.map-label.avoid {
+  color: var(--no);
+}
+.map-label.limit {
+  /* Clear of the bridge's band and of a route climbing away from it. */
+  top: -25px;
+  color: var(--pending);
+}
+.sign {
+  position: absolute;
+  top: -15px;
+  left: -15px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 4px solid #d0271d;
+  border-radius: 50%;
+  background: #fff;
+  color: #14171a;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+}
+.road-panel {
+  display: grid;
+  gap: 5px;
+  width: 196px;
+  padding: 9px 11px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--raised);
+  box-shadow: var(--float);
+}
+.anchor .road-panel {
+  position: absolute;
+  top: -34px;
+  left: 14px;
+}
+.doc .road-panel {
+  display: none;
+  margin-top: 16px;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+.road-panel b {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.road-limit {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-2);
+}
+.road-limit span:last-child {
+  color: var(--text);
+  font: 500 0.75rem var(--mono);
+}
+.road-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  color: var(--pending);
+}
+.road-status::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.pin {
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--raised);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+}
+
+.north {
+  position: absolute;
+  /* The corner no office's label reaches. */
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 7px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
+  color: var(--text-2);
+  font: 500 0.6875rem var(--mono);
+}
+.north .icon {
+  width: 13px;
+  height: 13px;
+  /* North is to the right in the strip. */
+  rotate: 90deg;
+}
+.zoom {
+  display: none;
+}
+.map-foot {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+.map-caption,
+.readout,
+.scale {
+  display: none;
+}
+.map-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
+  color: var(--text-2);
+  font: 400 0.6875rem var(--mono);
+  pointer-events: auto;
+  white-space: pre;
+}
+
+/* --- The editor as a column: the page under a strip of map -------------------------------- */
+
+html[data-view='editor'] .viewport {
+  display: block;
+  position: sticky;
+  top: var(--bar);
+  z-index: 20;
+  flex: none;
+  height: var(--strip);
+  border-bottom: 1px solid var(--line-strong);
+}
+html[data-view='editor'] .item {
+  scroll-margin-top: calc(var(--bar) + var(--strip) + 4px);
+}
+/* The strip is the picture here: the stills go, the editor's caption stays under the text. */
+html[data-view='editor'] .still picture,
+html[data-view='editor'] .still .credit {
+  display: none;
+}
+html[data-view='editor'] .still:not([data-still='editor']) {
+  display: none;
+}
+html[data-view='editor'] .about {
+  padding-top: 24px;
+}
+
+/* A wide strip needs the height to match, or the map runs out before the strip does. */
+@media (min-width: 840px) and (max-width: 959.98px) {
+  :root {
+    --strip: clamp(184px, 36svh, 248px);
+  }
+}
+
+/* In the strip the offices lie left to right, so their labels go above and below. */
+@media (max-width: 959.98px) {
+  /* Fingers need more to aim at than a line of text. */
+  .more a,
+  .email {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .vehicles label span {
+    min-height: 44px;
+  }
+  .more {
+    margin-top: 4px !important;
+  }
+  .marker {
+    left: -22px;
+    top: -22px;
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+  .marker::before {
+    display: none;
+  }
+  .marker-label {
+    position: absolute;
+    bottom: 36px;
+    left: 50%;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 3px 8px 4px;
+    translate: -50% 0;
+    line-height: 1.25;
+  }
+  .marker[data-stop='ge-healthcare'] .marker-label {
+    top: 36px;
+    bottom: auto;
+  }
+  /* The bridge runs down the strip, and the routes with it: its name goes beside it. */
+  .map-label.limit {
+    top: 0;
+    left: 14px;
+    transform: translate(0, -50%);
+  }
+  .anchor .road-panel {
+    display: none;
+  }
+  html[data-view='editor'] .doc .road-panel {
+    display: grid;
+  }
+}
+
+/* --- The editor as panels ----------------------------------------------------------------- */
+
+@media (min-width: 960px) {
+  html[data-view='editor'] {
+    --list: clamp(226px, 17vw, 296px);
+    --inspector: clamp(328px, 29vw, 472px);
+    --status: 28px;
+  }
+  html[data-view='editor'] body {
+    overflow: hidden;
+  }
+  html[data-view='editor'] .app {
+    display: grid;
+    grid-template: var(--bar) minmax(0, 1fr) var(--status) / var(--list) minmax(0, 1fr) var(--inspector);
+    height: 100dvh;
+    min-height: 0;
+  }
+  html[data-view='editor'] .bar {
+    grid-column: 1 / -1;
+    position: static;
+  }
+  html[data-view='editor'] .layers {
+    display: block;
+    order: 0;
+    overflow-y: auto;
+    padding: 8px 8px 24px;
+    border: 0;
+    border-right: 1px solid var(--line);
+    overscroll-behavior: contain;
+  }
+
+  html[data-view='editor'] .viewport {
+    position: relative;
+    top: auto;
+    z-index: auto;
+    height: auto;
+    border: 0;
+  }
+  .viewport canvas {
+    cursor: grab;
+    touch-action: none;
+  }
+  .viewport[data-dragging] canvas {
+    cursor: grabbing;
+  }
+  .north {
+    display: none;
+  }
+  .zoom {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--raised);
+    box-shadow: var(--float);
+    overflow: hidden;
+  }
+  .zoom button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-2);
+  }
+  .zoom button + button {
+    border-top: 1px solid var(--line);
+  }
+  .zoom button:hover {
+    background: var(--hover);
+    color: var(--text);
+  }
+  .zoom button:focus-visible {
+    outline-offset: -2px;
+    border-radius: 7px;
+  }
+  .map-caption {
+    display: block;
+    max-width: 30ch;
+    padding: 7px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--raised);
+    box-shadow: var(--float);
+    color: var(--text-2);
+    line-height: 1.4;
+    pointer-events: auto;
+  }
+  .readout {
+    display: inline;
+  }
+  .scale {
+    display: block;
+    height: 12px;
+    border: solid var(--text-3);
+    border-width: 0 1px 1px;
+    line-height: 9px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  /* The read-out and the scale need room the narrowest map panel does not have beside a caption. */
+  @container (max-width: 520px) {
+    .readout {
+      display: none;
+    }
+  }
+
+  html[data-view='editor'] .doc {
+    max-width: none;
+    margin: 0;
+    padding: 22px 24px 48px;
+    overflow-y: auto;
+    border-left: 1px solid var(--line);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    overscroll-behavior: contain;
+  }
+  html[data-view='editor'] :is(.item, .group-title) {
+    display: none;
+  }
+  html[data-view='editor'] .group {
+    margin: 0;
+  }
+  html[data-view='editor'] .group-title {
+    margin-bottom: 8px;
+    padding: 0;
+    border: 0;
+    font-size: 0.75rem;
+  }
+  html[data-view='editor'] .item {
+    padding: 0;
+  }
+  html[data-view='editor'] .item-title {
+    font-size: 1.25rem;
+  }
+  html[data-view='editor'] .headline {
+    font-size: clamp(1.625rem, 1rem + 1.1vw, 2rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+  html[data-view='editor'] .case-headline {
+    font-size: 1.5rem;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+  html[data-view='editor'] .lede {
+    font-size: 0.9375rem;
+  }
+  html[data-view='editor'] .eyebrow {
+    font-size: 0.8125rem;
+  }
+  html[data-view='editor'] .bullets {
+    font-size: 0.875rem;
+  }
+  html[data-view='editor'] .props {
+    font-size: 0.8125rem;
+  }
+  html[data-view='editor'] .props > div {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+  }
+  html[data-view='editor'] .figures strong {
+    font-size: 1.1875rem;
+  }
+  html[data-view='editor'] .figures span,
+  html[data-view='editor'] .meta,
+  html[data-view='editor'] .stack {
+    font-size: 0.8125rem;
+  }
+  html[data-view='editor'] .readouts dd {
+    font-size: 0.9375rem;
+  }
+  html[data-view='editor'] .doc .button {
+    min-height: 34px;
+    padding: 0 13px;
+    border-radius: 7px;
+    font-size: 0.8125rem;
+  }
+  html[data-view='editor'] .vehicles label span {
+    min-height: 28px;
+    padding: 0 11px;
+    border-radius: 6px;
+    font-size: 0.8125rem;
+  }
+  html[data-view='editor'] .vehicles {
+    border-radius: 9px;
+  }
+  /* The map beside the inspector is the picture, and carries its own caption. */
+  html[data-view='editor'] .still,
+  /* The bar above already has this link. */
+  html[data-view='editor'] .about .actions .button:not(.primary) {
+    display: none;
+  }
+
+  html[data-view='editor'] .status {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px 0 12px;
+    border-top: 1px solid var(--line);
+    color: var(--text-2);
+    font: 400 0.6875rem/1 var(--mono);
+    white-space: nowrap;
+  }
+  .status-link {
+    min-width: 0;
+    overflow: hidden;
+    font-size: inherit;
+    text-overflow: ellipsis;
+  }
+  .status button {
+    flex: none;
+    height: 20px;
+    padding: 0 7px;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--raised);
+    font: inherit;
+  }
+  .status button:hover {
+    color: var(--text);
+  }
+  .status-note {
+    color: var(--pending);
+  }
+  .keys {
+    display: flex;
+    gap: 14px;
+    margin-left: auto;
+    color: var(--text-3);
+  }
+  .keys kbd {
+    display: inline-block;
+    min-width: 16px;
+    margin-right: 2px;
+    padding: 2px 4px;
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    font-size: inherit;
+    text-align: center;
+  }
+}
+.viewport {
+  container-type: inline-size;
+}
+
+/* --- Search ------------------------------------------------------------------------------- */
+
+.palette {
+  width: min(560px, 100vw - 24px);
+  max-width: none;
+  max-height: none;
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--raised);
+  color: var(--text);
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 0.1),
+    0 28px 64px -16px rgb(0 0 0 / 0.4);
+  overflow: hidden;
+}
+.palette::backdrop {
+  background: rgb(12 14 17 / 0.35);
+}
+.palette-box {
+  display: flex;
+  flex-direction: column;
+  max-height: min(540px, 76dvh);
+}
+.palette-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-3);
+}
+.palette-field input {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  /* 16 px keeps a phone from zooming in on the field. */
+  font: 400 1rem var(--sans);
+}
+.palette-field input::placeholder {
+  color: var(--text-3);
+}
+.palette-field:focus-within {
+  box-shadow: inset 0 -2px var(--accent);
+}
+.palette-field kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  font-size: 0.6875rem;
+}
+.palette-list {
+  overflow-y: auto;
+  padding: 6px;
+  overscroll-behavior: contain;
+  font-size: 0.875rem;
+}
+.palette-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.palette-list .icon {
+  color: var(--text-3);
+}
+.palette-list [aria-selected='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.palette-list [aria-selected='true'] .icon {
+  color: inherit;
+}
+.palette-title {
+  display: grid;
+  min-width: 0;
+}
+.palette-hit {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette-meta {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.palette-list .palette-empty {
+  color: var(--text-2);
+  cursor: default;
+}
+@media (min-width: 960px) {
+  .palette-list li {
+    min-height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

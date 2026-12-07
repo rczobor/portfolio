@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title><!--title--></title>
+    <meta name="description" content="<!--description-->" />
+    <meta name="theme-color" content="#edeff2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#070b15" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script>
+      // Before first paint: note that scripts run, and apply a theme chosen on an earlier visit.
+      document.documentElement.classList.add('js')
+      try {
+        const theme = localStorage.getItem('theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch {}
+    </script>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="./node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2" />
+    <link rel="stylesheet" href="./src/styles/main.css" />
+  </head>
+  <body>
+    <!--page-->
+    <script type="module" src="./src/case-study.ts"></script>
+  </body>
+</html>

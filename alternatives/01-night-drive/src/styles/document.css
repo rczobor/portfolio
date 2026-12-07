@@ -1,0 +1,88 @@
+/* After the film: the work, set as a plain document. */
+
+.document {
+  position: relative;
+  padding-inline: var(--pad);
+  background: var(--bg);
+}
+
+.listing {
+  padding-top: clamp(4.5rem, 9vw, 8.5rem);
+  scroll-margin-top: calc(var(--bar) - 2rem);
+}
+.listing .display {
+  margin-bottom: clamp(2rem, 4vw, 3.75rem);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3rem clamp(1.75rem, 3.4vw, 4.5rem);
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--ink);
+}
+.card h3 {
+  font: 620 clamp(1.5rem, 1.25rem + 0.7vw, 2rem) / 1.08 var(--display);
+  letter-spacing: -0.025em;
+}
+.card-meta {
+  margin: 0.5rem 0 1.1rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.card p {
+  max-width: 34em;
+}
+.card-link {
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
+.contact {
+  padding-block: clamp(5rem, 11vw, 10rem) clamp(4rem, 8vw, 7rem);
+  scroll-margin-top: calc(var(--bar) - 2rem);
+}
+.contact .display {
+  margin-bottom: clamp(1rem, 2vw, 1.75rem);
+  color: var(--muted);
+}
+.contact-email {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-block: 0.2em;
+  font: 620 clamp(1.3rem, 5.6vw, 5.25rem) / 1.05 var(--display);
+  letter-spacing: -0.035em;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: max(2px, 0.045em);
+  text-underline-offset: 0.14em;
+}
+.contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2.25rem;
+  margin-top: clamp(1.25rem, 2.5vw, 2.25rem);
+}
+.contact-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 500;
+  text-decoration-color: var(--line);
+}
+
+@media (max-width: 54rem) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+  .card-link {
+    padding-top: 0.5rem;
+  }
+}

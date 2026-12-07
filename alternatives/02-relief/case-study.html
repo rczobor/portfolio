@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title><!--title--></title>
+    <meta name="description" content="<!--description-->" />
+    <meta name="theme-color" content="#f6f7f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1113" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="./node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <!--
+      Before anything is painted: a stored theme choice, so the other theme never flashes;
+      "js", so that controls which need JavaScript show only with it; and "relief", which
+      makes room for the contour landscape only where WebGL2 can draw it.
+    -->
+    <script>
+      ;(function (root) {
+        try {
+          var theme = localStorage.getItem('theme')
+          if (theme === 'light' || theme === 'dark') root.dataset.theme = theme
+        } catch (e) {}
+        root.classList.add('js')
+        if (window.WebGL2RenderingContext) root.classList.add('relief')
+      })(document.documentElement)
+    </script>
+    <link rel="stylesheet" href="./src/styles.css" />
+    <script type="module" src="./src/client/case-study.ts"></script>
+  </head>
+  <body>
+    <!--body-->
+  </body>
+</html>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!--head-->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // Before first paint: the chosen theme, and whether the drawings may move.
+      ;(function (root) {
+        try {
+          var theme = localStorage.getItem('theme')
+          if (theme === 'light' || theme === 'dark') root.dataset.theme = theme
+        } catch (e) {}
+        root.classList.add('js')
+        if (matchMedia('(prefers-reduced-motion: no-preference)').matches) root.classList.add('live')
+      })(document.documentElement)
+    </script>
+    <link rel="stylesheet" href="/src/styles/site.css" />
+  </head>
+  <body>
+    <!--page-->
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

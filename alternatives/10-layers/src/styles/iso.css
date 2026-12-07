@@ -1,0 +1,373 @@
+/*
+ * The axonometric drawings: sheets of a map, stacked.
+ *
+ * .plate   the box the drawing sizes itself against
+ * .scene   the drawing; sets the angles, the sheet size and the gap between sheets
+ * .iso     pitched and turned: the axonometric itself. No perspective.
+ * .layer   one sheet and its labels, lifted along the vertical
+ * .sheet   the SVG lying on the layer
+ * .pin     a point on the sheet; its content is turned back to face the reader
+ *
+ * The pointer changes the drawing's own angles by a few degrees (`--lean`, `--turn`, set
+ * on .iso by motion.ts). The pins undo the same angles, so every label stays upright and
+ * on its point; turning the whole drawing as one body would not, because the pins stand
+ * far in front of the sheets.
+ *
+ * Without JavaScript, or with reduced motion, this is a finished static figure: the
+ * sheets apart, every label showing. Only transforms and opacity ever change.
+ */
+
+.plate {
+  container-type: inline-size;
+}
+
+.scene {
+  --rx: 58deg;
+  --rz: 45deg;
+  /* The gap between sheets, as a share of a sheet's width. */
+  --gr: 0.5;
+  --S: 40cqw;
+  --pad-top: 28px;
+  --pad-bottom: 20px;
+
+  --gap: calc(var(--S) * var(--gr));
+  --mid: calc((var(--layers) - 1) / 2);
+  /* How tall one sheet is drawn, and how far the top sheet stands above the bottom one. */
+  --footprint: calc(var(--S) * (1 + 1 / var(--ratio)) * 0.7071 * cos(var(--rx)));
+  --rise: calc((var(--layers) - 1) * var(--gap) * sin(var(--rx)));
+
+  position: relative;
+  height: calc(var(--footprint) + var(--rise) + var(--pad-top) + var(--pad-bottom));
+  /* Labels are small technical lettering whatever the page's type size. */
+  font: 500 0.75rem/1.25 var(--mono);
+  /* The labels are turned in 3D; without this, some systems space their letters unevenly. */
+  text-rendering: geometricPrecision;
+}
+
+.iso {
+  --pitch: calc(var(--rx) + var(--lean, 0deg));
+  --yaw: calc(var(--rz) + var(--turn, 0deg));
+
+  position: absolute;
+  left: 50%;
+  /* The middle of the space between the two paddings. */
+  top: calc(50% + (var(--pad-top) - var(--pad-bottom)) / 2);
+  width: var(--S);
+  height: calc(var(--S) / var(--ratio));
+  margin: calc(var(--S) / var(--ratio) / -2) 0 0 calc(var(--S) / -2);
+  transform: rotateX(var(--pitch)) rotateZ(var(--yaw));
+  transform-style: preserve-3d;
+}
+
+.layer {
+  --c: var(--ink);
+  position: absolute;
+  inset: 0;
+  transform: translateZ(calc((var(--i) - var(--mid)) * var(--gap)));
+  transform-style: preserve-3d;
+}
+
+.layer[data-layer='rules'] {
+  --c: var(--ruby);
+}
+
+.layer[data-layer='routes'] {
+  --c: var(--blue);
+}
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  transition: opacity 260ms ease;
+}
+
+.defs {
+  position: absolute;
+}
+
+/* ---- What is drawn on a sheet ---- */
+
+/*
+ * Line weights are a pen's: the same on every sheet, however large it is drawn.
+ * The map's lines are drawn through <use>, where only selectors that stay inside the
+ * copied group match, so these are plain class selectors.
+ */
+.sheet :is(path, rect, circle) {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+
+.sheet .film {
+  fill: color-mix(in srgb, var(--c) 5%, transparent);
+}
+
+.sheet .film--paper {
+  fill: var(--sheet);
+}
+
+.frame {
+  stroke: var(--c);
+  stroke-width: 1px;
+}
+
+.frame g {
+  stroke-width: 0.75px;
+}
+
+.water {
+  fill: var(--water);
+}
+
+.park {
+  fill: var(--park);
+}
+
+.road,
+.rail {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.road--minor {
+  stroke-width: 0.6px;
+  stroke-opacity: calc(0.45 * var(--minor, 1));
+}
+
+.road--middle {
+  stroke-width: 0.9px;
+  stroke-opacity: 0.75;
+}
+
+.road--major {
+  stroke-width: 1.6px;
+}
+
+.rail {
+  stroke-width: 1px;
+  stroke-dasharray: 5 3;
+  stroke-opacity: 0.7;
+}
+
+/* ---- Pins: labels that face the reader ---- */
+
+.pin {
+  position: absolute;
+  width: 0;
+  height: 0;
+  /* Undo the sheet's turn and pitch, then step towards the reader, clear of every sheet. */
+  transform: rotateZ(calc(-1 * var(--yaw))) rotateX(calc(-1 * var(--pitch))) translateZ(900px);
+  color: var(--c);
+  transition: opacity 260ms ease;
+}
+
+/* A sign or a letter standing on a short post. */
+.mark {
+  --post: 13px;
+}
+
+.mark > * {
+  position: absolute;
+  left: 0;
+  bottom: var(--post);
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border: 2px solid var(--c);
+  border-radius: 13px;
+  background: var(--sheet);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.6875rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mark > *::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.5px);
+  top: calc(100% + 2px);
+  width: 1px;
+  height: var(--post);
+  background: var(--c);
+}
+
+.mark svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mark > .stop {
+  min-width: 24px;
+  height: 24px;
+  border: 0;
+  background: var(--c);
+  color: var(--film);
+  font: 600 0.875rem/1 var(--display);
+}
+
+/* A sheet's name, on a short line out from its right-hand corner. */
+.pin.tag {
+  left: 100%;
+  top: 0;
+}
+
+.tag::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0;
+  width: 10px;
+  height: 1px;
+  background: currentColor;
+}
+
+.tag__text {
+  position: absolute;
+  left: 20px;
+  top: -0.6em;
+  white-space: nowrap;
+  font: 600 0.875rem/1.2 var(--display);
+  letter-spacing: 0.01em;
+}
+
+.tag__number {
+  font: 400 0.6875rem/1 var(--mono);
+}
+
+/* A label in the margin and the leader line to what it names. */
+.call {
+  --reach-length: calc(var(--S) * var(--reach));
+  --drop-length: calc(var(--S) * var(--drop));
+}
+
+.call::before {
+  content: '';
+  position: absolute;
+  left: -2.5px;
+  top: -2.5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* The leader is the diagonal of a box stretched from the point to the label. */
+.call__lead {
+  position: absolute;
+  width: var(--reach-length);
+  height: max(1px, var(--drop-length));
+  overflow: visible;
+}
+
+.call__lead path {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1px;
+}
+
+/* Lines are broken in the markup, so the rule under a label is exactly as long as the label. */
+.call__text {
+  position: absolute;
+  width: max-content;
+  padding-bottom: 3px;
+  border-bottom: 1px solid currentColor;
+  color: var(--ink);
+  font: 500 0.8125rem/1.2 var(--display);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.call--right .call__lead {
+  left: 0;
+}
+
+.call--right .call__text {
+  left: var(--reach-length);
+  padding-left: 3px;
+}
+
+.call--left .call__lead {
+  right: 0;
+}
+
+.call--left .call__text {
+  right: var(--reach-length);
+  padding-right: 3px;
+  text-align: right;
+}
+
+.call--down .call__lead {
+  top: 0;
+}
+
+.call--down .call__text {
+  top: var(--drop-length);
+  translate: 0 -100%;
+}
+
+.call--up .call__lead {
+  bottom: 0;
+}
+
+.call--up .call__text {
+  bottom: var(--drop-length);
+}
+
+/* The diagonal is drawn rising to the right; mirror it for the other two cases. */
+.call--right.call--down .call__lead,
+.call--left.call--up .call__lead {
+  scale: 1 -1;
+}
+
+.call--data b {
+  display: block;
+  font-weight: 600;
+}
+
+/* A label written on the sheet's own spot, with no leader. */
+.inplane span {
+  position: absolute;
+  translate: -50% -50%;
+  white-space: nowrap;
+  font: 600 0.8125rem/1 var(--display);
+  letter-spacing: 0.01em;
+}
+
+/* The verticals of an exploded drawing: what lines up with what. */
+.guide {
+  color: var(--ink-soft);
+}
+
+.guide > i {
+  position: absolute;
+  left: 0;
+  top: calc(var(--rise) / -2);
+  width: 1px;
+  height: var(--rise);
+  /* Leaning the drawing changes how far apart the sheets are drawn. */
+  scale: 1 calc(sin(var(--pitch)) / sin(var(--rx)));
+  overflow: hidden;
+}
+
+.guide > i > i {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, currentColor 0 4px, transparent 4px 9px);
+}

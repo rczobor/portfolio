@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Róbert Czobor | Senior Frontend Engineer</title>
+    <meta name="description" content="Senior frontend engineer in Budapest building map and routing tools with React and TypeScript. Lead UI engineer on Tesco's routing platform; previously at BlackRock." />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script>
+      // Before first paint: mark that scripts run, and apply a theme chosen on an earlier visit.
+      document.documentElement.classList.add('js')
+      try {
+        const theme = localStorage.getItem('theme')
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+      } catch {}
+    </script>
+    <script type="module" src="./src/client/home.ts"></script>
+  </head>
+  <body>
+    <!--page-->
+  </body>
+</html>

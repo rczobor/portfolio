@@ -1,0 +1,301 @@
+/* ---- Home: the cover sheet ---- */
+
+.cover {
+  display: grid;
+  row-gap: 40px;
+  padding-top: clamp(28px, 6vw, 88px);
+}
+
+.hero__label {
+  margin-bottom: clamp(14px, 2vw, 24px);
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.hero h1 {
+  max-width: 13em;
+  font-size: clamp(2.375rem, 1.2rem + 5vw, 4.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.012em;
+}
+
+.hero .lead {
+  margin-top: clamp(20px, 2.4vw, 32px);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: clamp(24px, 3vw, 36px);
+}
+
+/* The career, drawn: three sheets of one street. */
+.cover__figure figcaption {
+  max-width: 30em;
+  margin-top: 4px;
+}
+
+.strata {
+  --gr: 0.66;
+  --S: 37cqw;
+  --pad-top: 64px;
+  --pad-bottom: 12px;
+}
+
+.strata .leg {
+  stroke: var(--blue);
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.strata .earlier {
+  fill: var(--sheet);
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+}
+
+.strata .here {
+  fill: var(--ink);
+}
+
+/* An office's name on a post, with a line down to the same spot on the sheets below. */
+.flag::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 44px;
+  background: currentColor;
+}
+
+.flag__text {
+  position: absolute;
+  left: -1px;
+  bottom: 44px;
+  display: grid;
+  padding: 5px 9px 6px;
+  border: 1px solid var(--ink);
+  background: var(--sheet);
+  white-space: nowrap;
+  font-weight: 400;
+  font-size: 0.6875rem;
+  color: var(--ink-soft);
+}
+
+.flag__text b {
+  color: var(--ink);
+  font: 600 1rem/1.15 var(--display);
+}
+
+.flag__drop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: calc(var(--below) * var(--gap) * sin(var(--rx)));
+  scale: 1 calc(sin(var(--pitch)) / sin(var(--rx)));
+  transform-origin: top;
+  background: repeating-linear-gradient(to bottom, var(--ink-soft) 0 3px, transparent 3px 7px);
+}
+
+.career li {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px 24px;
+  padding-block: 20px;
+  border-top: 1px solid var(--hair);
+}
+
+.career li:first-child {
+  border-top-color: var(--ink);
+}
+
+.career__years {
+  font: 500 0.8125rem/1.9 var(--mono);
+  color: var(--ink-soft);
+}
+
+.career h3 {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.career h3 + p {
+  margin-block: 6px 4px;
+  max-width: 30em;
+}
+
+.career a,
+.work a,
+.projects a,
+.back,
+.onward a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 500;
+}
+
+@media (min-width: 560px) {
+  .career li {
+    grid-template-columns: 7.5em 1fr;
+  }
+}
+
+/* Reading on the left, the drawing on the right, as tall as both. */
+@media (min-width: 960px) {
+  .cover {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    grid-template-areas:
+      'hero figure'
+      'career figure';
+    column-gap: clamp(32px, 4vw, 72px);
+    row-gap: clamp(40px, 5vw, 72px);
+    align-items: start;
+  }
+
+  .hero {
+    grid-area: hero;
+  }
+
+  .career {
+    grid-area: career;
+  }
+
+  .cover__figure {
+    grid-area: figure;
+    position: sticky;
+    top: 12px;
+  }
+
+  .strata {
+    --S: min(41cqw, (100svh - 150px) / 2.2);
+  }
+}
+
+/* Pointing at a job lights its sheet. */
+@media (hover: hover) {
+  .cover:has(.career li:hover) .layer > .sheet,
+  .cover:has(.career li:hover) .layer > .pin {
+    opacity: 0.3;
+  }
+
+  .cover:has([data-stop='tesco']:hover) .layer[data-layer='tesco'] > :is(.sheet, .pin),
+  .cover:has([data-stop='blackrock']:hover) .layer[data-layer='blackrock'] > :is(.sheet, .pin),
+  .cover:has([data-stop='ge-healthcare']:hover) .layer[data-layer='ge-healthcare'] > :is(.sheet, .pin) {
+    opacity: 1;
+  }
+}
+
+/* ---- Selected work ---- */
+
+.work li {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr;
+  gap: 6px 0;
+  padding-block: 22px 14px;
+  border-top: 1px solid var(--hair);
+}
+
+.work li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.work li > * {
+  grid-column: 2;
+}
+
+.work li > .work__number {
+  grid-column: 1;
+  font: 500 0.8125rem/2.3 var(--mono);
+  color: var(--ink-soft);
+}
+
+.work h3 {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  line-height: 1.1;
+}
+
+.work__title p {
+  margin-top: 4px;
+  color: var(--ink-soft);
+}
+
+.work__text {
+  max-width: 34em;
+}
+
+@media (min-width: 960px) {
+  .work li {
+    grid-template-columns: 3.5rem minmax(0, 1fr) minmax(0, 1.25fr) max-content;
+    column-gap: clamp(20px, 3vw, 48px);
+    align-items: start;
+    padding-block: 28px;
+  }
+
+  .work li > * {
+    grid-column: auto;
+  }
+
+  .work li > a {
+    margin-top: -10px;
+  }
+}
+
+/* ---- Projects ---- */
+
+.projects {
+  display: grid;
+  gap: 0;
+}
+
+.projects li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-block: 20px 12px;
+  border-top: 1px solid var(--hair);
+}
+
+.projects li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.projects h3 {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  margin-bottom: 8px;
+}
+
+.projects__stack {
+  margin-top: 10px;
+  font: 400 0.75rem/1.5 var(--mono);
+  color: var(--ink-soft);
+}
+
+@media (min-width: 800px) {
+  .projects {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .projects li {
+    padding: 0 clamp(16px, 2.2vw, 36px);
+    border-top: 0;
+    border-left: 1px solid var(--hair);
+  }
+
+  .projects li:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .projects__stack {
+    margin-top: auto;
+    padding-top: 14px;
+  }
+}

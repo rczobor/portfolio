@@ -1,0 +1,426 @@
+/* Hero: the title block, then the diagram as the page's centrepiece and navigation. */
+.hero {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+.title-block {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 24px;
+  padding: clamp(20px, 3vw, 44px) 0 clamp(16px, 2vw, 28px);
+  align-items: end;
+}
+.hero-label {
+  grid-column: 1 / -1;
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hero-label::before {
+  content: '';
+  width: 28px;
+  height: 6px;
+  background: var(--l-tesco);
+}
+.hero-h {
+  grid-column: 1 / span 7;
+  font-size: clamp(36px, 4vw, 60px);
+  line-height: 1.04;
+  letter-spacing: -0.032em;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.hero-aside {
+  grid-column: 8 / -1;
+  justify-self: end;
+  max-width: 520px;
+}
+.hero-p {
+  font-size: 17px;
+  max-width: 46ch;
+}
+.hero-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* The diagram frame keeps the drawing's own proportions, so HTML laid over it (the panel)
+   can be placed in the drawing's empty corner by percentage at any width. */
+.network {
+  margin-top: 8px;
+}
+.frame {
+  position: relative;
+  aspect-ratio: 1204 / 640;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.frame.is-zoomed {
+  cursor: grab;
+  touch-action: none;
+}
+.frame.is-panning {
+  cursor: grabbing;
+}
+/* Zoomed in, the drawing is cut by its frame, so the frame's edge is shown. */
+.frame.is-zoomed .net {
+  outline: 1px solid var(--rule);
+  outline-offset: -1px;
+}
+.net {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  font-family: var(--font);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.viewport {
+  transform-origin: 0 0;
+}
+
+.line {
+  stroke-width: 9;
+  stroke-linejoin: round;
+  transition: opacity 200ms ease;
+}
+/* While walking with the keys, the line being followed stays full and the rest step back. */
+.net.is-walking[data-line='ge'] .line:not([data-line='ge']),
+.net.is-walking[data-line='br'] .line:not([data-line='br']),
+.net.is-walking[data-line='tesco'] .line:not([data-line='tesco']),
+.net.is-walking[data-line='clinics'] .line:not([data-line='clinics']),
+.net.is-walking[data-line='react'] .line:not([data-line='react']),
+.net.is-walking[data-line='projects'] .line:not([data-line='projects']) {
+  opacity: 0.32;
+}
+.tick {
+  stroke-width: 6;
+}
+.end {
+  stroke-width: 8;
+}
+.ring-out {
+  stroke: var(--ink);
+  stroke-width: 22;
+  stroke-linecap: round;
+}
+.ring-in {
+  stroke: var(--bg);
+  stroke-width: 13;
+  stroke-linecap: round;
+}
+.lbl {
+  font-size: 15px;
+  fill: var(--ink);
+}
+.lbl-name {
+  font-weight: 520;
+}
+.lbl-strong {
+  font-weight: 750;
+}
+.lbl-sub {
+  font-size: 13.5px;
+  font-weight: 450;
+  fill: var(--muted);
+}
+.ll text {
+  font-size: 14px;
+  fill: var(--ink);
+}
+.ll-name {
+  font-weight: 750;
+}
+.ll-sub {
+  font-size: 13.5px;
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.present line {
+  stroke: var(--rule-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+.present text {
+  font-size: 13.5px;
+  font-weight: 600;
+  fill: var(--muted);
+}
+
+.stn {
+  cursor: pointer;
+  outline: none;
+}
+.hit {
+  fill: transparent;
+}
+.halo {
+  fill: var(--c);
+  fill-opacity: 0;
+  stroke: var(--focus);
+  stroke-width: 0;
+  transition: fill-opacity 150ms ease;
+}
+.stn:hover .halo {
+  fill-opacity: 0.12;
+}
+.stn.is-active .halo {
+  fill-opacity: 0.2;
+}
+.stn.is-active .lbl-name {
+  font-weight: 720;
+}
+.stn:focus-visible .halo {
+  stroke-width: 3;
+}
+.stn:focus-visible .lbl {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* The line draws itself in, in order of time; each station appears as the line reaches it.
+   Only with scripts on: without them the diagram is simply there, finished. It happens
+   once: the script marks the drawing as drawn, so hiding and showing it again (a window
+   made narrow and wide) does not replay it. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .net:not(.is-drawn) .line {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    animation: draw var(--dur) var(--ease-draw) var(--d) forwards;
+  }
+  .js .net:not(.is-drawn) .stn,
+  .js .net:not(.is-drawn) .ll {
+    opacity: 0;
+    animation: appear 320ms var(--ease-out) var(--t) forwards;
+  }
+  .js .net:not(.is-drawn) .present {
+    opacity: 0;
+    animation: appear 600ms ease 1.9s forwards;
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes appear {
+  to {
+    opacity: 1;
+  }
+}
+
+/* The station panel, laid in the drawing's empty lower right. */
+.panel {
+  --c: var(--l-tesco);
+  position: absolute;
+  left: 62.1%;
+  top: 56.5%;
+  width: 37.9%;
+  max-height: 43.5%;
+  overflow: auto;
+  scroll-margin-bottom: 16px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-top: 0;
+  padding: 18px 22px 20px;
+  font-size: 15px;
+  line-height: 1.5;
+  box-shadow: inset 0 6px 0 var(--c);
+}
+.panel-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  font-size: 13.5px;
+  margin-top: 4px;
+}
+.panel-lines li {
+  display: flex;
+  align-items: center;
+}
+.panel-lines .muted {
+  margin-left: 0.35em;
+  font-variant-numeric: tabular-nums;
+}
+.panel-title {
+  margin-top: 8px;
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.panel-body {
+  margin-top: 6px;
+}
+.panel-body p + p {
+  margin-top: 6px;
+}
+.panel-body strong {
+  font-weight: 650;
+}
+.panel-link {
+  margin-top: 10px;
+}
+
+.zoom {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  gap: 6px;
+}
+.zoom-btn {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 600 18px/1 var(--font);
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+.zoom-btn:hover {
+  border-color: var(--ink);
+}
+.zoom-btn:active {
+  transform: scale(0.95);
+}
+.zoom-reset {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+  padding: 16px 0 40px;
+  border-top: 1px solid var(--rule);
+  margin-top: 12px;
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-size: 14px;
+}
+.key li {
+  display: flex;
+  align-items: center;
+}
+.key .muted {
+  margin-left: 0.35em;
+  font-variant-numeric: tabular-nums;
+}
+.hint {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  margin: 0 2px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 5px;
+  font: 600 12px/1 var(--font);
+  color: var(--ink);
+}
+.hint kbd:last-of-type {
+  margin-right: 8px;
+}
+
+/* Below 970 px the drawing's labels would fall under 12 px, so the strip below carries the
+   career. */
+@media (max-width: 969px) {
+  .network {
+    display: none;
+  }
+  .title-block {
+    display: block;
+    padding: 20px 0 36px;
+  }
+  .hero-aside {
+    justify-self: auto;
+  }
+  .hero-h {
+    font-size: clamp(32px, 8.6vw, 44px);
+    line-height: 1.06;
+  }
+  .hero-p {
+    margin-top: 16px;
+  }
+}
+@media (min-width: 970px) and (max-width: 1199px) {
+  .title-block {
+    align-items: start;
+  }
+  .hero-h {
+    grid-column: 1 / span 6;
+  }
+  .hero-aside {
+    grid-column: 7 / -1;
+  }
+}
+
+/* From 970 to 1299 px the drawing is scaled below its own size, so its labels are set larger
+   in the drawing's units to stay at 12 px or more on screen. The panel does not fit in the
+   drawing's corner there: it sits under the drawing as a full-width strip, name on the left
+   and text on the right, and grows with its text. */
+@media (min-width: 970px) and (max-width: 1299px) {
+  .frame {
+    aspect-ratio: auto;
+    overflow: visible;
+  }
+  /* The drawing's last 72 units are empty (the panel's place on a wide screen), so the
+     panel is pulled up over them. Percentages are of the frame's width. */
+  .net {
+    height: auto;
+    overflow: hidden;
+    margin-bottom: calc(-72 / 1204 * 100%);
+  }
+  .lbl,
+  .lbl-sub,
+  .ll text,
+  .ll-sub,
+  .present text {
+    font-size: 16px;
+  }
+  .panel {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: auto;
+    max-height: none;
+    overflow: visible;
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    column-gap: 24px;
+  }
+  .panel-body {
+    margin-top: 2px;
+    max-width: 70ch;
+  }
+  /* The zoom buttons stay in the drawing's lower left, just above the panel. */
+  .zoom {
+    top: 0;
+    bottom: auto;
+    margin-top: calc(568 / 1204 * 100% - 52px);
+  }
+}

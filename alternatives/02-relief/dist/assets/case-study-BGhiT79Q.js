@@ -1,0 +1,1 @@
+import{n as e,t}from"./theme-D-1B62Os.js";t(),e();for(let e of document.querySelectorAll(`[data-demo]`)){let t=[...e.querySelectorAll(`button[data-vehicle]`)];for(let n of t)n.addEventListener(`click`,()=>{e.dataset.selected=n.dataset.vehicle;for(let e of t)e.setAttribute(`aria-pressed`,String(e===n))})}

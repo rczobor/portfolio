@@ -1,0 +1,24 @@
+{
+  "name": "night-drive",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "geo": "node scripts/build-geo.ts",
+    "dev": "pnpm geo && vite",
+    "build": "pnpm geo && tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.2.0",
+    "@fontsource-variable/instrument-sans": "^5.2.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.180.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.1"
+  }
+}

@@ -1,0 +1,316 @@
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '@fontsource-variable/instrument-sans/wght.css';
+@import './film.css';
+@import './document.css';
+@import './case-study.css';
+
+/* Theme is time of day: a pale model in daylight, the same streets at night. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#edeff2, #070b15);
+  --bg-soft: light-dark(#e2e5ea, #0d1424);
+  --ink: light-dark(#171c26, #edf0f5);
+  --muted: light-dark(#566072, #9aa4b6);
+  --line: light-dark(rgb(23 28 38 / 0.18), rgb(237 240 245 / 0.18));
+  --accent: light-dark(#c8281a, #ff6b57);
+  --water: light-dark(#c8d5e1, #10203a);
+
+  --pad: clamp(1.25rem, 4vw, 5rem);
+  --bar: 4rem;
+  --display: 'Bricolage Grotesque Variable', 'Arial Narrow', system-ui, sans-serif;
+  --text: 'Instrument Sans Variable', system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* Browsers from before light-dark() get the same two palettes the long way round. */
+@supports not (color: light-dark(#000, #fff)) {
+  :root {
+    --bg: #edeff2;
+    --bg-soft: #e2e5ea;
+    --ink: #171c26;
+    --muted: #566072;
+    --line: rgb(23 28 38 / 0.18);
+    --accent: #c8281a;
+    --water: #c8d5e1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --bg: #070b15;
+      --bg-soft: #0d1424;
+      --ink: #edf0f5;
+      --muted: #9aa4b6;
+      --line: rgb(237 240 245 / 0.18);
+      --accent: #ff6b57;
+      --water: #10203a;
+    }
+  }
+  :root[data-theme='dark'] {
+    --bg: #070b15;
+    --bg-soft: #0d1424;
+    --ink: #edf0f5;
+    --muted: #9aa4b6;
+    --line: rgb(237 240 245 / 0.18);
+    --accent: #ff6b57;
+    --water: #10203a;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* Everything is set in rem, so a wide screen gets a slightly larger page instead of a lost one. */
+  font-size: clamp(100%, 0.6rem + 0.45vw, 118%);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1.0625rem/1.55 var(--text);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+ol,
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  touch-action: manipulation;
+}
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    color: var(--accent);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Type */
+
+.headline {
+  max-width: 12.5em;
+  font: 640 clamp(2.5rem, 1.05rem + 4.6vw, 5.75rem) / 0.96 var(--display);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.display {
+  font: 620 clamp(2.25rem, 1.2rem + 3.6vw, 4.75rem) / 0.98 var(--display);
+  letter-spacing: -0.03em;
+}
+
+/* Links that stand alone get a full-height target for a thumb. */
+.quiet-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color 150ms ease;
+}
+.quiet-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 2px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 140ms var(--ease-out), background-color 150ms ease;
+}
+.button:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    background: var(--accent);
+    color: light-dark(#fff, #070b15);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+}
+
+/* The bar across the top */
+
+.skip {
+  position: absolute;
+  left: var(--pad);
+  top: -4rem;
+  z-index: 30;
+  padding: 0.6rem 0.9rem;
+  background: var(--ink);
+  color: var(--bg);
+}
+.skip:focus {
+  top: 0.6rem;
+}
+
+.top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--bar);
+  padding-inline: var(--pad);
+  transition: background-color 250ms ease;
+}
+.js .top {
+  position: fixed;
+}
+.top.is-solid {
+  background: var(--bg);
+}
+.top-name {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-right: auto;
+  font: 640 1.125rem var(--display);
+  letter-spacing: -0.015em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.top-nav {
+  display: flex;
+}
+.top-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.65rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+@media (max-width: 26rem) {
+  .top-link {
+    padding-inline: 0.45rem;
+  }
+  .top-link--projects {
+    display: none;
+  }
+}
+.theme {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -0.7rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.theme[hidden] {
+  display: none;
+}
+.theme svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The button shows where it leads: the sun at night, the moon by day. */
+.theme-moon,
+.theme[data-shows='sun'] .theme-moon {
+  display: none;
+}
+.theme[data-shows='moon'] .theme-moon {
+  display: inline;
+}
+.theme[data-shows='moon'] :is(.theme-sun, .theme-rays) {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .theme:hover {
+    color: var(--accent);
+  }
+}
+
+/* The foot of the page */
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  padding: 1.5rem var(--pad) calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+.foot p {
+  display: flex;
+  align-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation: none !important;
+  }
+}

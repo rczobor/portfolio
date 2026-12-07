@@ -1,4 +1,9 @@
 @import 'tailwindcss';
+/* The designs under review are sites of their own, and the script that copies them holds the
+   bar's CSS. Without this, Tailwind reads those files and adds a class to this stylesheet
+   for every word in them that looks like one. */
+@source not '../alternatives';
+@source not '../scripts/build-designs.ts';
 @import '@fontsource/ibm-plex-mono/latin-400.css';
 @import '@fontsource/ibm-plex-mono/latin-500.css';
 

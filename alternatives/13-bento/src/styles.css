@@ -1,0 +1,1520 @@
+/*
+  One sheet of flat colour fields, cut into tiles by thin streets of the ground colour.
+  Tiles have square corners; only the sheet is rounded. Controls are pills, so a control
+  is never mistaken for a field.
+
+  Contents: fonts, tokens, base, the sheet and its grids, tile furniture (labels, links,
+  buttons, choices), each tile, maps, the case study, motion.
+*/
+
+/* Fonts: self-hosted, Latin and Latin Extended (Hungarian's ő and ű) only. */
+@font-face {
+  font-family: 'Familjen Grotesk';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('../node_modules/@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Familjen Grotesk';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('../node_modules/@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-ext-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-ext-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* ---------------------------------------------------------------------------------------
+   Tokens. Every colour is `light-dark(day, night)`, so a theme is one property:
+   `color-scheme`, the system's unless the visitor chose (`data-theme` on <html>). */
+
+:root {
+  color-scheme: light dark;
+
+  --font-display: 'Familjen Grotesk', 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif;
+  --font-text: 'Instrument Sans', 'Helvetica Neue', Arial, sans-serif;
+
+  /* The ground shows only as the streets between tiles and around the sheet. */
+  --ground: light-dark(#d5d8e3, #02030f);
+
+  /* The fields. Each has the colour of its text and of its quieter text. */
+  --paper: light-dark(#fafaf7, #0f1333);
+  --paper-fg: light-dark(#0e1230, #eceefa);
+  --paper-soft: light-dark(#4a5072, #a7aed2);
+  --night: light-dark(#0e1230, #1b215c);
+  --night-fg: #f2f3fa;
+  --night-soft: light-dark(#aeb4d6, #b9bfe6);
+  --cobalt: light-dark(#2040e0, #2a49f2);
+  --cobalt-fg: #fff;
+  --cobalt-soft: #dde2ff;
+  --yellow: #ffd234;
+  --yellow-fg: #0e1230;
+  --yellow-soft: #4b3f06;
+  --green: light-dark(#0d5c49, #0a4a3b);
+  --green-fg: #f2fff9;
+  --green-soft: #b9e8d5;
+  --sky: light-dark(#d9e0ff, #151a47);
+  --sky-fg: light-dark(#0e1230, #eceefa);
+  --sky-soft: light-dark(#3f4674, #a7aed2);
+
+  /* The one hot colour: a route, the chosen stop, the avoid area. Never text on paper. */
+  --hot: light-dark(#e8177a, #ff4d9d);
+  --hot-text: light-dark(#ae0d59, #ff8fc0);
+
+  /* The maps. Their files style every layer with these (see scripts/build-maps.ts). */
+  --m-land: light-dark(#eceef3, #0a0d26);
+  --m-water: light-dark(#b3c4ff, #14297a);
+  --m-park: light-dark(#c5e6ce, #0f3a33);
+  --m-building: light-dark(#d9dce8, #161b44);
+  --m-rail: light-dark(#a4aac2, #363d74);
+  --m-road: light-dark(#fff, #2c3270);
+  --m-road-main: light-dark(#ffd234, #dfb834);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --street: 3px;
+  --edge: clamp(6px, 1.1vw, 18px);
+  --pad: clamp(1.25rem, 0.9rem + 1.1vw, 2.25rem);
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Cpath d='M2 10h25M19 2.5l8 7.5-8 7.5' fill='none' stroke='%23000' stroke-width='2.8'/%3E%3C/svg%3E");
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------------------------------
+   Base */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+  scroll-padding-top: 1rem;
+}
+body {
+  margin: 0;
+  /* The page may run under a phone's notch (viewport-fit=cover); its content may not. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--ground);
+  color: var(--paper-fg);
+  font: 400 1rem/1.5 var(--font-text);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1.5px;
+}
+a,
+button,
+label {
+  touch-action: manipulation;
+}
+svg {
+  display: block;
+}
+:focus-visible {
+  outline: 3px solid var(--focus, var(--cobalt));
+  outline-offset: 3px;
+}
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* What only works with scripts hides without them, and the reverse. The pills and the
+   vehicle switch are read with :has(), so the page sets `js` only where the browser has
+   it: one without (Firefox before 121) gets the page as it is without scripts, every
+   state listed and nothing stacked. */
+html:not(.js) .js-only,
+.js .no-js-only {
+  display: none;
+}
+.skip {
+  position: absolute;
+  z-index: 2;
+  top: -5rem;
+  left: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--paper-fg);
+  font-weight: 600;
+}
+.skip:focus {
+  top: 1rem;
+}
+
+/* The site's arrow, drawn over the arrow character in the copy. The character keeps its
+   place in the text but is not painted. */
+.arrow {
+  display: inline-block;
+  inline-size: 1.05em;
+  block-size: 0.7em;
+  overflow: hidden;
+  white-space: nowrap;
+  -webkit-text-fill-color: transparent;
+  background: currentColor;
+  -webkit-mask: var(--arrow) center / contain no-repeat;
+  mask: var(--arrow) center / contain no-repeat;
+}
+.arrow-back {
+  transform: scaleX(-1);
+}
+
+/* ---------------------------------------------------------------------------------------
+   The sheet and its grids. Tiles are placed by name at each width. */
+
+.sheet {
+  display: grid;
+  gap: var(--street);
+  width: min(100% - 2 * var(--edge), 1500px);
+  margin: var(--edge) auto;
+  border-radius: clamp(20px, 2.4vw, 34px);
+  overflow: clip;
+}
+/* A group of tiles under one heading; the tiles themselves sit in the sheet's grid. */
+.group {
+  display: contents;
+}
+
+.lead {
+  grid-area: lead;
+}
+.career {
+  grid-area: care;
+}
+.figs {
+  grid-area: figs;
+}
+.work-1 {
+  grid-area: w1;
+}
+.work-2 {
+  grid-area: w2;
+}
+.work-3 {
+  grid-area: w3;
+}
+.demo {
+  grid-area: demo;
+}
+.contour {
+  grid-area: cont;
+}
+.project-1 {
+  grid-area: p1;
+}
+.project-2 {
+  grid-area: p2;
+}
+.project-3 {
+  grid-area: p3;
+}
+.oss {
+  grid-area: oss;
+}
+.stack {
+  grid-area: stck;
+}
+.contact {
+  grid-area: cta;
+}
+
+/* A phone: who he is, what he has built and how to reach him, before the maps to play with. */
+.home {
+  grid-template-areas: 'lead' 'figs' 'w1' 'w2' 'w3' 'care' 'p1' 'p2' 'p3' 'cta' 'demo' 'oss' 'stck' 'cont';
+}
+
+@media (min-width: 700px) {
+  .home {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-areas:
+      'lead lead lead lead lead lead'
+      'figs figs figs figs figs figs'
+      'care care care w1   w1   w1'
+      'care care care w2   w2   w2'
+      'care care care w3   w3   w3'
+      'demo demo demo demo demo demo'
+      'cont cont cont p1   p1   p1'
+      'cont cont cont p2   p2   p2'
+      'oss  oss  oss  p3   p3   p3'
+      'stck stck stck stck stck stck'
+      'cta  cta  cta  cta  cta  cta';
+  }
+}
+
+@media (min-width: 1180px) {
+  .home {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-areas:
+      'lead lead lead lead lead lead lead care care care care care'
+      'figs figs figs figs figs figs figs care care care care care'
+      'w1   w1   w1   w1   w1   w1   w2   w2   w2   w3   w3   w3'
+      'demo demo demo demo demo demo demo demo cont cont cont cont'
+      'p1   p1   p1   p1   p2   p2   p2   p2   p3   p3   p3   p3'
+      'oss  oss  oss  stck stck stck stck stck stck stck stck stck'
+      'cta  cta  cta  cta  cta  cta  cta  cta  cta  cta  cta  cta';
+  }
+}
+
+/* A wide screen gets a third column of tiles beside the lead, not a wider version of the same. */
+@media (min-width: 1760px) {
+  .sheet {
+    width: min(100% - 2 * var(--edge), 1880px);
+  }
+  .home {
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+    grid-template-areas:
+      'lead lead lead lead lead lead lead care care care care care cont cont cont cont'
+      'figs figs figs figs figs figs figs care care care care care oss  oss  oss  oss'
+      'w1   w1   w1   w1   w1   w1   w2   w2   w2   w2   w2   w3   w3   w3   w3   w3'
+      'demo demo demo demo demo demo demo demo stck stck stck stck stck stck stck stck'
+      'p1   p1   p1   p1   p1   p2   p2   p2   p2   p2   p3   p3   p3   p3   p3   p3'
+      'cta  cta  cta  cta  cta  cta  cta  cta  cta  cta  cta  cta  cta  cta  cta  cta';
+  }
+}
+
+/* ---------------------------------------------------------------------------------------
+   A tile, and the furniture tiles share. */
+
+.tile {
+  --bg: var(--paper);
+  --fg: var(--paper-fg);
+  --soft: var(--paper-soft);
+  --focus: light-dark(#2040e0, #9fb0ff);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-width: 0;
+  padding: var(--pad);
+  background: var(--bg);
+  color: var(--fg);
+  /* Sizes inside a tile follow the tile's width (cqi), not the window's. */
+  container-type: inline-size;
+}
+.lead,
+.contact {
+  --bg: var(--cobalt);
+  --fg: var(--cobalt-fg);
+  --soft: var(--cobalt-soft);
+  --focus: var(--yellow);
+}
+.figs {
+  --bg: var(--yellow);
+  --fg: var(--yellow-fg);
+  --soft: var(--yellow-soft);
+  --focus: var(--yellow-fg);
+}
+.work-1,
+.oss,
+.hero {
+  --bg: var(--night);
+  --fg: var(--night-fg);
+  --soft: var(--night-soft);
+  --focus: var(--yellow);
+}
+.contour,
+.bug {
+  --bg: var(--green);
+  --fg: var(--green-fg);
+  --soft: var(--green-soft);
+  --focus: var(--yellow);
+}
+.project,
+.decision {
+  --bg: var(--sky);
+  --fg: var(--sky-fg);
+  --soft: var(--sky-soft);
+}
+
+.tile :is(h2, h3) {
+  font: 650 1.5rem/1.08 var(--font-display);
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.soft {
+  color: var(--soft);
+}
+/* Says what kind of tile this is. Sentence case, the text face, the quieter colour. */
+.tile .label {
+  margin-bottom: auto;
+  padding-bottom: 1.5rem;
+  color: var(--soft);
+  font: 500 0.875rem/1.2 var(--font-text);
+  letter-spacing: 0;
+}
+/* In a row of like tiles the heading follows its label, so the headings share a line
+   whatever the length of the text under them; the spare room goes above the link. */
+:is(.work, .project, .decision) .label {
+  margin-bottom: 0;
+}
+/* A line big enough to carry a tile by itself. */
+.statement {
+  font: 600 clamp(1.375rem, 5.2cqi, 2rem) / 1.1 var(--font-display);
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+/* A link that makes its whole tile the target. */
+.stretch {
+  align-self: flex-start;
+  margin-top: auto;
+  padding-top: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.stretch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.stretch:focus-visible {
+  outline: none;
+}
+.stretch:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: -7px;
+}
+.stretch .arrow,
+.button .arrow,
+.text-link .arrow {
+  transition: transform 180ms var(--ease-out);
+}
+/* The tile answers the pointer as one thing: a slight change of tone, and the arrow leans. */
+.tile:has(> .stretch)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--fg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+.tile:has(> .stretch:active)::before {
+  opacity: 0.1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tile:has(> .stretch:hover)::before {
+    opacity: 0.06;
+  }
+  :is(.stretch, .button, .text-link):hover .arrow:not(.arrow-back) {
+    transform: translateX(0.2em);
+  }
+  :is(.button, .bar-back):hover .arrow-back {
+    transform: scaleX(-1) translateX(0.2em);
+  }
+}
+
+.text-link {
+  font-weight: 600;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  /* Between the words and the arrow: a flex box drops the space written there. */
+  gap: 0.4em;
+  min-height: 48px;
+  padding: 0 1.35rem;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.button-main {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: var(--yellow-fg);
+}
+.button:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .button:not(.button-main):hover {
+    background: var(--fg);
+    color: var(--bg);
+    border-color: var(--fg);
+  }
+}
+
+/* A choice: radio buttons drawn as pills. The chosen one is filled. */
+.choice {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choice legend {
+  margin-bottom: 0.625rem;
+  padding: 0;
+  color: var(--soft);
+  font-size: 0.875rem;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.choice-options span {
+  position: relative;
+}
+.choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.choice label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1.5px solid color-mix(in oklab, var(--fg) 30%, transparent);
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease,
+    transform 140ms var(--ease-out);
+}
+.choice label:active {
+  transform: scale(0.97);
+}
+.choice input:checked + label {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+}
+.choice input:focus-visible + label {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .choice input:not(:checked) + label:hover {
+    border-color: var(--fg);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------
+   The first tile of a page: a bar, then the headline. */
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+  min-height: 44px;
+}
+.bar-name {
+  font: 700 1.25rem/1 var(--font-display);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.bar nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+.bar nav a,
+.bar-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.625rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.bar-back {
+  margin-left: -0.625rem;
+  font-weight: 600;
+}
+.bar-back .arrow {
+  margin-right: 0.35em;
+  transition: transform 180ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .bar nav a:hover,
+  .bar-back:hover {
+    text-decoration: underline;
+  }
+}
+/* On a phone the bar keeps one link: the way to reach him. */
+@media (max-width: 699px) {
+  .bar {
+    column-gap: 0.375rem;
+  }
+  .bar nav a {
+    padding: 0 0.5rem;
+  }
+  .bar nav a:not([href='#contact']) {
+    display: none;
+  }
+}
+.theme {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 1.5px solid color-mix(in oklab, var(--fg) 45%, transparent);
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out);
+}
+.bar nav + .theme {
+  margin-left: 0;
+}
+.theme:active {
+  transform: scale(0.94);
+}
+.theme svg {
+  width: 20px;
+  height: 20px;
+  transition: transform 300ms var(--ease-out);
+}
+.theme[aria-pressed='true'] svg {
+  transform: rotate(180deg);
+}
+
+.lead,
+.hero {
+  gap: 0;
+}
+.lead-words {
+  margin-top: auto;
+  padding-top: clamp(2.5rem, 9cqi, 5rem);
+}
+.lead .label,
+.hero .label {
+  padding-bottom: 0.9rem;
+  color: var(--fg);
+  font-size: 1rem;
+}
+h1 {
+  font: 700 clamp(2.375rem, 9.6cqi, 5.5rem) / 0.97 var(--font-display);
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+.lede {
+  max-width: 36em;
+  font-size: clamp(1.0625rem, 0.95rem + 0.35vw, 1.25rem);
+  line-height: 1.45;
+}
+.lead-more {
+  display: grid;
+  gap: 1.5rem;
+  padding-top: 1.5rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+/* On a small desktop the lead is as wide as the sheet: the headline takes the left, the
+   paragraph and buttons the right, so nothing stretches. */
+@media (min-width: 860px) and (max-width: 1179px) {
+  .lead {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    column-gap: clamp(1.5rem, 4vw, 3rem);
+    align-items: end;
+  }
+  .lead .bar {
+    grid-column: 1 / -1;
+  }
+  .lead-words,
+  .lead-more {
+    padding-top: 3.5rem;
+  }
+  .lead h1 {
+    font-size: clamp(2.75rem, 6.1cqi, 4.25rem);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------
+   The figures */
+
+.figs .label {
+  color: var(--fg);
+  font-weight: 600;
+}
+.figures {
+  display: grid;
+  gap: 1.1rem;
+}
+.figures li {
+  display: grid;
+  gap: 0.3rem;
+  align-content: start;
+}
+.figures strong {
+  font: 700 1.625rem/1 var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.figures span:not(.arrow) {
+  color: var(--soft);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+/* Side by side where each figure fits on one line: a column is as wide as its figure,
+   the last takes what is left, and the type follows the tile's width. */
+@container (min-width: 40rem) {
+  .figures {
+    grid-template-columns: max-content max-content fit-content(14rem);
+    justify-content: space-between;
+    gap: 1.25rem;
+  }
+  .figures strong {
+    font-size: clamp(1.375rem, 3.8cqi, 2.375rem);
+    white-space: nowrap;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------
+   Work, projects, open source, stack, contact */
+
+.work,
+.project {
+  min-height: 15rem;
+}
+.work p:not(.label),
+.project p:not(.label) {
+  max-width: 34em;
+}
+.work-1 h3 {
+  font-size: clamp(1.75rem, 6.4cqi, 2.75rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.oss .statement {
+  padding-bottom: 0.5rem;
+}
+
+.skills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  gap: 1.5rem 1.75rem;
+}
+.skills h3 {
+  padding-bottom: 0.5rem;
+  font-size: 1.125rem;
+}
+.skills li {
+  padding: 0.3rem 0;
+  border-top: 1px solid color-mix(in oklab, var(--fg) 12%, transparent);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+/* On a phone a group reads as one line of text, not a row for every word. */
+@media (max-width: 699px) {
+  .skills li {
+    display: inline;
+    padding: 0;
+    border: 0;
+  }
+  .skills li:not(:last-child)::after {
+    content: ', ';
+  }
+}
+
+.contact {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 1.25rem;
+  padding-block: clamp(1.5rem, 1rem + 2vw, 3rem);
+}
+/* The address and the links share a line where the tile is wide enough for both. */
+.contact :is(.label, .soft) {
+  flex-basis: 100%;
+}
+.contact .label {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  color: var(--fg);
+  font-size: 1rem;
+}
+.email {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  margin-right: auto;
+  min-height: 44px;
+  font: 700 clamp(1.3rem, 6.7cqi, 4.5rem) / 1.05 var(--font-display);
+  letter-spacing: -0.025em;
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .email:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 0.06em;
+  }
+}
+.contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+}
+
+/* ---------------------------------------------------------------------------------------
+   Maps. A map fills its box. Its viewBox is the part that must stay in view; the rest of
+   the city shows wherever the box has room (the <svg> clips at its edges, not at the
+   viewBox). The saved data is a few kilometres across, so each map's box has a least
+   height for its width (`--tall`): a box may be taller than that, never wider, and so
+   never shows past the edge of the data. */
+
+.map {
+  position: relative;
+  overflow: clip;
+  background: var(--m-land);
+}
+/* The box's least height: an empty block whose padding is a share of the box's width. */
+.map::before {
+  content: '';
+  display: block;
+  padding-top: var(--tall, 80%);
+}
+.map > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.map text {
+  font-family: var(--font-text);
+  font-weight: 600;
+  fill: var(--paper-fg);
+  /* A halo of land colour keeps a label readable over streets. */
+  paint-order: stroke;
+  stroke: var(--m-land);
+  stroke-linejoin: round;
+}
+.credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  color: var(--paper-fg);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+.credit:focus-visible {
+  outline-offset: -4px;
+}
+.credit::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 auto;
+  z-index: -1;
+  width: 100%;
+  height: 1.6rem;
+  border-top-left-radius: 8px;
+  background: color-mix(in oklab, var(--m-land) 82%, transparent);
+}
+.route-all,
+.route {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* The whole route, dashed, under the part that is drawn solid. */
+.route-all {
+  stroke: light-dark(rgb(14 18 48 / 0.62), rgb(236 238 250 / 0.85));
+  stroke-linecap: butt;
+}
+.route {
+  stroke: var(--hot);
+  /* With pathLength 1, one dash is the whole line: the offset is the share left undrawn. */
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--p, 1));
+}
+
+/* The career tile: the map, then the chosen stop. */
+.career {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 0;
+  padding: 0;
+}
+.career .map {
+  --tall: 110%;
+}
+@media (min-width: 700px) {
+  .career .map {
+    --tall: 90%;
+  }
+}
+.career .route-all {
+  stroke-width: 12;
+  stroke-dasharray: 44 34;
+}
+.career .route {
+  stroke-width: 40;
+}
+.pin circle {
+  fill: var(--m-land);
+  stroke: var(--paper-fg);
+  stroke-width: 22;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    fill 200ms ease,
+    transform 260ms var(--ease-out);
+}
+.pin text {
+  font-size: 124px;
+  stroke-width: 36px;
+}
+.pin .pin-years {
+  font-size: 104px;
+  font-weight: 500;
+  fill: var(--paper-soft);
+}
+.panel {
+  display: grid;
+  gap: 1.25rem;
+  padding: var(--pad);
+}
+.stops {
+  display: grid;
+  gap: 1.5rem;
+}
+.stops li {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: start;
+  align-content: start;
+}
+.stops h2 {
+  font-size: 1.25rem;
+}
+.stops a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 44px;
+  margin-top: 0.2rem;
+}
+/* With scripts on, the three stops share one place and the chosen one shows. The place is
+   as tall as the longest, so choosing never moves the page. */
+.js .stops > li {
+  grid-area: 1 / 1;
+}
+.js .career:has(#stop-ge-healthcare:checked) .stops > :not([data-stop='ge-healthcare']),
+.js .career:has(#stop-blackrock:checked) .stops > :not([data-stop='blackrock']),
+.js .career:has(#stop-tesco:checked) .stops > :not([data-stop='tesco']) {
+  visibility: hidden;
+}
+.js .career:has(#stop-ge-healthcare:checked) {
+  --p: var(--at-ge-healthcare);
+}
+.js .career:has(#stop-blackrock:checked) {
+  --p: var(--at-blackrock);
+}
+.js .career:has(#stop-tesco:checked) {
+  --p: var(--at-tesco);
+}
+.js .career:has(#stop-ge-healthcare:checked) [data-pin='ge-healthcare'] circle,
+.js .career:has(#stop-blackrock:checked) [data-pin='blackrock'] circle,
+.js .career:has(#stop-tesco:checked) [data-pin='tesco'] circle {
+  fill: var(--hot);
+  transform: scale(1.3);
+}
+
+/* The routing demo: words, map, controls. */
+.demo {
+  display: grid;
+  grid-template-areas: 'words' 'map' 'controls';
+  gap: 0;
+  padding: 0;
+}
+.demo-words {
+  grid-area: words;
+  display: grid;
+  gap: 0.625rem;
+  align-content: start;
+  padding: var(--pad) var(--pad) 1.25rem;
+}
+.demo-words p {
+  max-width: 34em;
+}
+.demo .map {
+  grid-area: map;
+  /* Tall on a phone: the two routes together are taller than they are wide. */
+  --tall: 134%;
+}
+.demo-controls {
+  grid-area: controls;
+  display: grid;
+  gap: 1.25rem;
+  align-content: end;
+  padding: 1.25rem var(--pad) var(--pad);
+}
+@media (min-width: 700px) {
+  .demo {
+    grid-template: 'words map' auto 'controls map' 1fr / minmax(17rem, 23rem) minmax(0, 1fr);
+  }
+  /* As tall as it is wide up to 30rem, and past that never wider than the data (83%). */
+  .demo .map {
+    --tall: max(83%, min(100%, 30rem));
+  }
+}
+.readouts {
+  display: grid;
+  gap: 1rem;
+}
+.readouts dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+}
+.readouts dt {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+.readouts dd {
+  font: 650 1.5rem/1.1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.js .readouts > dl {
+  grid-area: 1 / 1;
+}
+/* Without scripts both sets show: each starts with its vehicle, on a line of its own. */
+.readouts .no-js-only {
+  flex-basis: 100%;
+}
+.demo .route-all {
+  stroke-width: 16;
+  stroke-dasharray: 60 44;
+}
+.demo .route {
+  stroke-width: 54;
+}
+/* Without scripts both routes are drawn: the van's hot, the HGV's in ink. */
+.demo .route[data-route='hgv'] {
+  stroke: var(--paper-fg);
+}
+.js .demo .route[data-route] {
+  stroke: var(--hot);
+  visibility: hidden;
+}
+.js .demo:has(#vehicle-van:checked) [data-route='van'],
+.js .demo:has(#vehicle-hgv:checked) [data-route='hgv'] {
+  visibility: visible;
+}
+.js .demo:has(#vehicle-van:checked) [data-vehicle='hgv'],
+.js .demo:has(#vehicle-hgv:checked) [data-vehicle='van'] {
+  visibility: hidden;
+}
+.bridge line {
+  stroke: var(--paper-fg);
+  stroke-width: 70;
+}
+.bridge text {
+  font-size: 150px;
+  stroke-width: 44px;
+}
+.bridge .bridge-limit {
+  font-weight: 500;
+  fill: var(--paper-soft);
+}
+.end circle {
+  fill: var(--paper-fg);
+  stroke: var(--m-land);
+  stroke-width: 20;
+}
+.end text {
+  font-family: var(--font-display);
+  font-size: 136px;
+  font-weight: 700;
+  fill: var(--m-land);
+  stroke: none;
+}
+
+/* The contour tile: the lines live behind a statement. The still drawing shows first and
+   stays where the shader cannot run. */
+.contour {
+  justify-content: flex-end;
+  min-height: 21rem;
+  overflow: clip;
+  isolation: isolate;
+}
+.contour-still,
+.contour canvas {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  transition: opacity 900ms ease;
+}
+.contour-still {
+  --c-line: light-dark(rgb(160 226 196 / 0.42), rgb(120 214 176 / 0.42));
+}
+.contour canvas {
+  /* The shader reads its line colour from `color` and its warm colour from `outline-color`. */
+  color: light-dark(rgba(160, 226, 196, 0.4), rgba(120, 214, 176, 0.4));
+  outline-color: #ffd234;
+  opacity: 0;
+  pointer-events: none;
+}
+.contour canvas[data-ready] {
+  opacity: 1;
+}
+.contour canvas[data-ready] + .contour-still {
+  opacity: 0;
+}
+/* Under the words the field colour comes back most of the way, so no line crosses a letter
+   at full strength. */
+.contour::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: 18rem;
+  background: linear-gradient(transparent, var(--bg) 50%);
+  opacity: 0.65;
+}
+.contour .statement {
+  max-width: 17em;
+}
+.contour p:last-child {
+  max-width: 30em;
+  color: var(--soft);
+}
+
+/* ---------------------------------------------------------------------------------------
+   The case study: the same sheet, laid out for reading. */
+
+.hero {
+  grid-area: hero;
+}
+.facts {
+  grid-area: fact;
+}
+.problem {
+  grid-area: prob;
+}
+.built {
+  grid-area: bilt;
+}
+.editor {
+  grid-area: edit;
+}
+.decision-1 {
+  grid-area: d1;
+}
+.decision-2 {
+  grid-area: d2;
+}
+.decision-3 {
+  grid-area: d3;
+}
+.decision-4 {
+  grid-area: d4;
+}
+.bug {
+  grid-area: bug;
+}
+.next {
+  grid-area: next;
+}
+
+.study {
+  grid-template-areas: 'hero' 'figs' 'fact' 'prob' 'bilt' 'edit' 'demo' 'd1' 'd2' 'd3' 'd4' 'bug' 'next' 'cta';
+}
+@media (min-width: 700px) {
+  .study {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-areas:
+      'hero hero hero hero hero hero'
+      'figs figs figs figs figs figs'
+      'prob prob prob fact fact fact'
+      'bilt bilt bilt bilt bilt bilt'
+      'edit edit edit edit edit edit'
+      'demo demo demo demo demo demo'
+      'd1   d1   d1   d2   d2   d2'
+      'd3   d3   d3   d4   d4   d4'
+      'bug  bug  bug  bug  bug  bug'
+      'next next next next next next'
+      'cta  cta  cta  cta  cta  cta';
+  }
+}
+@media (min-width: 1180px) {
+  .study {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-areas:
+      'hero hero hero hero hero hero hero hero figs figs figs figs'
+      'fact fact fact fact fact fact fact fact fact fact fact fact'
+      'prob prob prob prob prob edit edit edit edit edit edit edit'
+      'bilt bilt bilt bilt bilt edit edit edit edit edit edit edit'
+      'demo demo demo demo demo demo demo demo bug  bug  bug  bug'
+      'd1   d1   d1   d2   d2   d2   d3   d3   d3   d4   d4   d4'
+      'next next next next next next next next next next next next'
+      'cta  cta  cta  cta  cta  cta  cta  cta  cta  cta  cta  cta';
+  }
+}
+@media (min-width: 1760px) {
+  .study {
+    width: min(100% - 2 * var(--edge), 1680px);
+  }
+}
+
+.hero h1 {
+  font-size: clamp(2.375rem, 8.2cqi, 5.25rem);
+}
+.hero .lede {
+  padding-top: 1.5rem;
+}
+.study .figs {
+  justify-content: center;
+}
+.study :is(.problem, .built, .bug) {
+  gap: 1rem;
+  justify-content: flex-start;
+}
+.study :is(.problem, .built, .bug) h2 {
+  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+  letter-spacing: -0.02em;
+}
+.study :is(.problem, .built, .bug) p {
+  max-width: 40em;
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  line-height: 1.55;
+}
+.study :is(.problem, .built) p {
+  font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.25rem);
+}
+@media (min-width: 1180px) {
+  /* The problem and what was built stand beside the drawing; their type follows the
+     column's width, so together they stay about as tall as it at any width. */
+  .study :is(.problem, .built) p {
+    font-size: clamp(1rem, 3.2cqi, 1.25rem);
+  }
+  /* Beside the demo the story stands as tall as the map: its end sits on the floor. */
+  .study .bug {
+    justify-content: space-between;
+  }
+  .study .bug p {
+    font-size: clamp(1rem, 4.5cqi, 1.375rem);
+  }
+}
+
+.facts {
+  justify-content: center;
+}
+.facts dl > div {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.7rem 0;
+  border-top: 1px solid color-mix(in oklab, var(--fg) 14%, transparent);
+}
+.facts dl > div:first-child {
+  border-top: 0;
+}
+.facts dt {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.facts dd {
+  font-weight: 500;
+}
+/* On a wide sheet the facts are one band: a column each, the two long ones sharing what
+   the short ones leave. */
+@media (min-width: 1180px) {
+  .facts dl {
+    display: grid;
+    grid-template-columns: repeat(3, auto) repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(1.5rem, 3vw, 3rem);
+  }
+  .facts dl > div {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .facts dt {
+    padding-bottom: 0.3rem;
+  }
+}
+
+/* The illustration of the editor. The frame keeps the drawing's proportions, so the
+   words over it can be placed in percentages of it. */
+.editor {
+  gap: 0;
+  padding: 0;
+}
+.editor-frame {
+  position: relative;
+  flex: none;
+  aspect-ratio: 7 / 5;
+  overflow: clip;
+  background: var(--m-land);
+}
+.editor-frame svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.editor-avoid {
+  fill: color-mix(in oklab, var(--hot) 16%, transparent);
+  stroke: var(--hot);
+  stroke-width: 7;
+  stroke-dasharray: 22 16;
+  stroke-linejoin: round;
+}
+.editor-zone,
+.editor-selected {
+  fill: none;
+  stroke-width: 22;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.editor-zone {
+  stroke: var(--cobalt);
+}
+.editor-selected {
+  stroke: var(--paper-fg);
+}
+.editor-label,
+.editor-sign {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+.editor-label {
+  color: var(--hot-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.editor-sign {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 3px solid var(--cobalt);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--paper-fg);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.editor-panel {
+  position: absolute;
+  top: 7%;
+  right: 4%;
+  display: grid;
+  gap: 0.3rem;
+  width: min(15.5rem, 54%);
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1.5px solid var(--paper-fg);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--paper-fg);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+.editor-panel-title {
+  font: 650 1.0625rem/1.1 var(--font-display);
+}
+.editor-panel dd {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.editor-panel .soft {
+  color: var(--paper-soft);
+}
+.editor figcaption {
+  padding: 0.9rem var(--pad);
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+.demo-full h2 {
+  font-size: clamp(1.75rem, 1.4rem + 1vw, 2.25rem);
+  letter-spacing: -0.02em;
+}
+
+.decision {
+  min-height: 12rem;
+}
+.next {
+  flex-flow: row wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* ---------------------------------------------------------------------------------------
+   Motion. One moment per map: its route draws itself when the tile is first seen, and
+   again along each choice. Everything here is skipped for a visitor who prefers stillness,
+   and the still state is the finished one. */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Until its tile has been seen, a route waits undrawn (only when scripts run: they are
+     what marks the tile as seen). */
+  .js [data-seen]:not(.is-seen) .route {
+    stroke-dashoffset: 1;
+  }
+  .career .route {
+    transition: stroke-dashoffset 1400ms var(--ease-in-out);
+  }
+  .js .demo.is-seen .route {
+    animation: draw 1300ms var(--ease-in-out) backwards;
+  }
+  /* A new name restarts the drawing each time the other vehicle is chosen. */
+  .js .demo.is-seen:has(#vehicle-hgv:checked) .route {
+    animation-name: draw-again;
+  }
+
+  /* Opening the case study: its tile, the figures, the demo and the contact tile travel
+     to their places on the other page. A browser without this simply loads the page.
+     (The `@view-transition` opt-in is in each page's <head>.) */
+  .work-1,
+  .hero {
+    view-transition-name: study;
+  }
+  .figs {
+    view-transition-name: figures;
+  }
+  .demo {
+    view-transition-name: demo;
+  }
+  .contact {
+    view-transition-name: contact;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 420ms;
+    animation-timing-function: var(--ease-in-out);
+  }
+  /* A tile changes shape on the way: keep its content its own size and clip it, so no
+     text is squeezed. */
+  ::view-transition-old(study),
+  ::view-transition-new(study),
+  ::view-transition-old(figures),
+  ::view-transition-new(figures),
+  ::view-transition-old(demo),
+  ::view-transition-new(demo),
+  ::view-transition-old(contact),
+  ::view-transition-new(contact) {
+    width: 100%;
+    height: 100%;
+    object-fit: none;
+    object-position: left top;
+    overflow: clip;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes draw-again {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

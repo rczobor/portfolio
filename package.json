@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && node scripts/build-designs.ts",
     "typecheck": "tsc",
     "lint": "oxlint",
     "test": "vitest run --dir src",
