@@ -11,6 +11,7 @@
 
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { site } from '../src/content/site.ts'
 
 /** In the order the bar shows them. `address` is the folder under /designs/. */
 const DESIGNS = [
@@ -22,8 +23,11 @@ const DESIGNS = [
   { folder: '11-canvas', name: 'Canvas', address: 'canvas' },
   { folder: '13-bento', name: 'Bento', address: 'bento' },
 ]
-/** The site as it is today, at the root, one folder up from the bar. */
-const CURRENT = { name: 'Current', address: 'current', href: '../' }
+/**
+ * The site as it is today, at its own address and not the copy built beside the designs:
+ * a preview address is built without a map token, so that copy would show no map.
+ */
+const CURRENT = { name: 'Current', address: 'current', href: `${site.url}/` }
 
 const ALTERNATIVES = join(import.meta.dirname, '../alternatives')
 const BUILT = join(import.meta.dirname, '../dist/client')
