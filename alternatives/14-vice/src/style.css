@@ -1,0 +1,300 @@
+@import '@fontsource/anton/latin.css';
+@import '@fontsource/yellowtail/latin.css';
+@import '../../01-night-drive/src/styles/document.css';
+@import '../../01-night-drive/src/styles/case-study.css';
+
+@font-face {
+  font-family: Inter;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2');
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #110d23;
+  --bg-soft: #251b3e;
+  --ink: #fff7e7;
+  --muted: #c9c1d9;
+  --line: #ffffff36;
+  --accent: #ff85ab;
+  --water: #245873;
+  --mint: #73f5df;
+  --pad: clamp(1.25rem, 6vw, 8rem);
+  --bar: clamp(4.5rem, 11svh, 7rem);
+  --text: Inter, sans-serif;
+  --display: var(--text);
+  --ease-out: ease-out;
+  background: var(--bg);
+  color: var(--ink);
+  font: 1rem/1.55 var(--text);
+  scroll-behavior: smooth;
+}
+
+* { box-sizing: border-box }
+body, h1, h2, h3, p, ul, dl, dd, figure { margin: 0 }
+ul { padding: 0; list-style: none }
+a { color: inherit; text-underline-offset: .25em }
+a:hover { color: var(--mint) }
+:focus-visible { outline: 3px solid var(--mint); outline-offset: 4px }
+.skip { position: absolute; top: -5rem; left: var(--pad); z-index: 3; background: var(--bg); padding: .5rem }
+.skip:focus { top: 1rem }
+.top, .top-nav, .actions, .actions a, .hud, .radar, .radar > span + span, .foot {
+  display: flex;
+  align-items: center;
+}
+.top {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: var(--bar);
+  padding-inline: var(--pad);
+  justify-content: space-between;
+}
+.top a, .actions a, .radar {
+  min-height: 44px;
+  text-decoration: none;
+  font-weight: 650;
+}
+.top-name {
+  width: 4rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-indent: 110%;
+  background: url('./rc.svg') left center / contain no-repeat;
+}
+.top-nav { gap: clamp(1rem, 3vw, 3.5rem) }
+.top-link { display: grid; align-items: center; text-shadow: 0 1px 5px #140b29 }
+
+/* Keep the car inside the frame on tall displays. */
+.hero {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  padding: var(--bar) var(--pad) 1.25rem;
+  background: linear-gradient(90deg, #100c23e0, #160e2a99 25%, transparent 58%),
+              linear-gradient(#10092888, transparent 26%, transparent 80%, var(--bg));
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url('./danube.webp') 97% center / max(100%, 149svh) 100% no-repeat;
+  mask-image: linear-gradient(to right, #0005, #0008 28%, black 57%),
+              linear-gradient(#0008, black 23%, black 82%, transparent 100%);
+  mask-composite: intersect;
+}
+.intro { align-self: center; padding: 3rem 0 1.5rem; width: fit-content }
+.intro h1, .display, .headline {
+  text-transform: uppercase;
+  font: 400 clamp(3rem, 6vw, 7rem)/1.07 Anton, Impact, sans-serif;
+}
+.intro h1 {
+  font-size: clamp(5.5rem, min(10.8vw, 16svh), 14rem);
+  line-height: .96;
+  letter-spacing: -.005em;
+  width: fit-content;
+  transform-origin: bottom left;
+  transform: skew(-6deg, -4deg);
+  filter: drop-shadow(.03em .05em 0 #190d27) drop-shadow(0 .02em 0 #f37b99);
+}
+.intro h1 span {
+  display: block;
+  background: linear-gradient(#fffbe9 24%, #ffcf95);
+  color: transparent;
+  background-clip: text;
+  -webkit-text-stroke: .012em #fff7de;
+  padding: .27em .03em .08em;
+  margin: -.27em -.03em -.08em;
+}
+.intro h1 span + span { background-image: linear-gradient(#ffca8c 28%, #ff6899 95%) }
+.role { margin-top: 1.85rem; font-size: clamp(1.3rem, 2vw, 2rem); font-weight: 750; letter-spacing: -.035em }
+.pitch { max-width: 32ch; margin-top: .35rem; font-size: clamp(1rem, 1.32vw, 1.375rem); text-wrap: balance }
+.actions { margin-top: 1.7rem; gap: clamp(1.3rem, 2.5vw, 3rem) }
+.actions a { gap: .55rem; font-size: .96rem }
+.actions svg, .radar > span + span svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.actions .button {
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 2rem;
+  padding: .9rem 1.45rem;
+  gap: 1.05rem;
+  font-weight: 750;
+}
+.button:hover { background: var(--mint) }
+.hud { justify-content: space-between; align-items: end; white-space: nowrap }
+.location {
+  width: fit-content;
+  font: 400 clamp(2.5rem, 4.5vw, 5rem)/1 Yellowtail, cursive;
+  color: var(--accent);
+  transform: rotate(-7deg);
+  text-shadow: 1px 2px 2px #1c0c2d, 0 0 18px #fe4f8359;
+  margin: 0 .1em .4em 0;
+}
+.location svg { display: block; width: 3.5em; fill: currentColor }
+.radar { gap: 1.2rem }
+.radar > span + span { gap: .5rem; font-size: .925rem }
+.radar > span + span svg { width: 1rem; transform: rotate(-45deg) }
+.hud small { display: block; margin-top: .3rem; font-size: .625rem; color: var(--muted) }
+.dial {
+  width: clamp(5.5rem, 12svh, 8rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid #fff6;
+  overflow: hidden;
+  background: var(--bg-soft);
+  box-shadow: 0 0 0 4px #0f0920;
+}
+.radar:hover .dial { border-color: var(--mint) }
+.map { display: block; position: relative }
+.map::before, .map::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--water);
+  mask: url(/plan-water.svg) center / 100% 100%;
+}
+.map::after { background: #d3caedbf; mask-image: url(/plan-roads.svg) }
+.map svg { position: relative; z-index: 1; display: block; overflow: visible }
+.map path { fill: none; stroke: var(--accent); stroke-width: 10; stroke-linejoin: round }
+.map circle { fill: var(--ink); stroke: var(--bg); stroke-width: 7 }
+.dial .map { transform: translateY(-5%) rotate(18deg) scale(1.19) }
+.dial path { stroke-width: 24 }
+.dial circle { r: 34; stroke-width: 12 }
+.dial .tesco { fill: var(--mint) }
+@media (prefers-reduced-motion: no-preference) {
+  .dial .map { transition: transform .35s ease-out }
+  .radar:hover .map { transform: translateY(-5%) scale(1.12) }
+}
+
+.document, .study { max-width: 105rem; margin-inline: auto }
+.display, .headline { color: var(--accent); text-wrap: balance }
+.career {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5vw;
+  padding-block: 4rem;
+  align-items: center;
+}
+.career h2 { margin-bottom: 2rem }
+details { border-top: 1px solid var(--line); padding-block: .6rem }
+summary {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  gap: 1rem;
+  font-size: clamp(1.1rem, 2vw, 1.625rem);
+  font-weight: 700;
+  letter-spacing: -.035em;
+  min-height: 3.25rem;
+}
+summary::-webkit-details-marker { display: none }
+summary span { margin-left: auto; font-size: .875rem; font-weight: 500; letter-spacing: normal }
+summary::after { content: '+' }
+details[open] summary::after { content: '−' }
+details[open] summary, summary:hover, .card-meta { color: var(--mint) }
+details p { max-width: 42ch; margin-top: .5rem; color: var(--muted) }
+.career figure { position: relative; background: var(--bg-soft); border-radius: 50% }
+.career strong { scroll-margin-top: 40svh }
+.career .map { border-radius: inherit; overflow: hidden }
+.career figcaption { position: absolute; bottom: 0; right: 0; font-size: .75rem }
+.pin {
+  position: absolute;
+  z-index: 1;
+  transform: translate(.85rem,-50%);
+  text-decoration: none;
+  background: var(--bg);
+  padding: .2em .6em;
+  font-size: clamp(.8rem, 1.25vw, 1.2rem);
+  font-weight: 650;
+}
+.pin:hover,
+.career:has(#tesco[open]) .tesco,
+.career:has(#blackrock[open]) .blackrock,
+.career:has(#ge-healthcare[open]) .ge-healthcare {
+  background: var(--mint);
+  color: var(--bg);
+  fill: var(--mint);
+}
+.quiet-link, .foot a { display: inline-flex; min-height: 44px; align-items: center; font-weight: 600 }
+.card { border-top-color: var(--line) }
+.contact .display { color: var(--ink) }
+.contact-email { color: var(--accent) }
+.foot { padding: 1rem var(--pad); justify-content: space-between; flex-wrap: wrap; color: var(--muted); font-size: .85rem }
+
+@media (min-aspect-ratio: 2/1) and (min-height: 42rem) {
+  .hero::before { background-size: cover; background-position: center 63% }
+}
+@media (max-aspect-ratio: 4/3), (max-height: 42rem) {
+  .hero::before {
+    height: min(100%, 67vw);
+    margin-block: auto;
+    background-size: 110% 100%;
+    mask-image: linear-gradient(to right, #0004, #0007 35%, black 65%),
+                linear-gradient(transparent, black 21%, black 80%, transparent);
+  }
+}
+@media (max-width: 54rem), (max-aspect-ratio: 11/10) {
+  .hero { padding-bottom: 1rem; background: linear-gradient(#251943, #62264e 44%, var(--bg) 90%) }
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: url('./danube.webp') right top / 230% auto no-repeat;
+    mask-image: linear-gradient(to left, #000a, transparent 43%), linear-gradient(black, transparent 37vw);
+    mask-composite: intersect;
+  }
+  .hero::before {
+    height: auto;
+    background-size: 164% auto;
+    background-position: right bottom;
+    bottom: 4.4rem;
+    mask-image: linear-gradient(to top, transparent, black 13vw, black 59vw, transparent 91vw);
+  }
+  .intro { padding: 2.5rem 0 72vw; align-self: start }
+  .intro h1 { font-size: clamp(4.25rem, 20vw, 7.5rem) }
+  .role { margin-top: 1.125rem }
+  .pitch { font-size: 1rem }
+  .actions { margin-top: 1rem }
+  .actions a { font-size: .875rem }
+  .actions .button { padding: .75rem 1.1rem; gap: .55rem }
+  .top-name { width: 3rem }
+  .top-nav { font-size: .875rem }
+  .dial { width: 4.25rem }
+  .radar { gap: .75rem }
+  .radar > span + span { font-size: .82rem }
+  .location { font-size: clamp(1.65rem, 8.5vw, 3.5rem) }
+  .career { grid-template-columns: 1fr; gap: 2rem }
+  .career figure { width: min(100%, 28rem); margin-inline: auto }
+}
+@media (min-width: 36rem) and (max-width: 54rem), (min-width: 54rem) and (max-aspect-ratio: 11/10) {
+  .hero::before {
+    background-size: 148% auto;
+    mask-image: linear-gradient(to top, transparent, black 12vw, black 49vw, transparent 82vw);
+  }
+  .intro { padding-bottom: 61vw }
+  .role { font-size: 1.65rem }
+  .actions { margin-top: 1.5rem }
+  .dial { width: 5.25rem }
+}
+@media (max-width: 23rem) {
+  .actions { gap: 1rem }
+  .actions .button { padding-inline: .85rem }
+  .location { font-size: 1.5rem }
+  .radar > span + span svg { display: none }
+  summary { gap: .5rem }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
+  * { transition: none !important }
+}

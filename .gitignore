@@ -9,6 +9,7 @@ dist
 !/alternatives/10-layers/dist
 !/alternatives/11-canvas/dist
 !/alternatives/13-bento/dist
+!/alternatives/14-vice/dist
 .tanstack
 .wrangler
 test-results
