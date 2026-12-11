@@ -14,22 +14,22 @@ test('the bar switches the design in the frame, and back returns to the one befo
   await expect(page).toHaveTitle('Designs')
   const bar = page.getByRole('navigation', { name: 'Designs' })
 
-  await expect(bar.locator('[data-design]')).toHaveText(['Night drive', 'Relief', 'Vice', 'Current'])
+  await expect(bar.locator('[data-design]')).toHaveText(['Vice', 'Night drive', 'Relief', 'Current'])
 
   // With no choice in the address, the first design.
-  await expect.poll(() => framed(page)).toBe('/designs/night-drive/')
-  await expect(bar.getByRole('link', { name: 'Night drive' })).toHaveAttribute('aria-current', 'true')
-  await expect(page.frameLocator('iframe').getByRole('heading', { level: 1 })).toBeVisible()
-
-  await bar.getByRole('link', { name: 'Vice' }).click()
-  await expect(page).toHaveURL(`${SHELL}#vice`)
   await expect.poll(() => framed(page)).toBe('/designs/vice/')
   await expect(bar.getByRole('link', { name: 'Vice' })).toHaveAttribute('aria-current', 'true')
-  await expect(bar.getByRole('link', { name: 'Night drive' })).not.toHaveAttribute('aria-current')
-  await expect(bar.getByRole('link', { name: 'Open on its own' })).toHaveAttribute('href', /\/designs\/vice\/$/)
+  await expect(page.frameLocator('iframe').getByRole('heading', { level: 1 })).toBeVisible()
+
+  await bar.getByRole('link', { name: 'Night drive' }).click()
+  await expect(page).toHaveURL(`${SHELL}#night-drive`)
+  await expect.poll(() => framed(page)).toBe('/designs/night-drive/')
+  await expect(bar.getByRole('link', { name: 'Night drive' })).toHaveAttribute('aria-current', 'true')
+  await expect(bar.getByRole('link', { name: 'Vice' })).not.toHaveAttribute('aria-current')
+  await expect(bar.getByRole('link', { name: 'Open on its own' })).toHaveAttribute('href', /\/designs\/night-drive\/$/)
 
   await page.goBack()
-  await expect.poll(() => framed(page)).toBe('/designs/night-drive/')
+  await expect.poll(() => framed(page)).toBe('/designs/vice/')
 })
 
 test.describe('Vice', () => {
