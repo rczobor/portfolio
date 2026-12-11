@@ -15,9 +15,9 @@ import { site } from '../src/content/site.ts'
 
 /** In the order the bar shows them. `address` is the folder under /designs/. */
 const DESIGNS = [
+  { folder: '14-vice', name: 'Vice', address: 'vice' },
   { folder: '01-night-drive', name: 'Night drive', address: 'night-drive' },
   { folder: '02-relief', name: 'Relief', address: 'relief' },
-  { folder: '14-vice', name: 'Vice', address: 'vice' },
 ]
 /**
  * The site as it is today, at its own address and not the copy built beside the designs:
