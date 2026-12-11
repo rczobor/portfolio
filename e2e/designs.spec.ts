@@ -14,18 +14,34 @@ test('the bar switches the design in the frame, and back returns to the one befo
   await expect(page).toHaveTitle('Designs')
   const bar = page.getByRole('navigation', { name: 'Designs' })
 
+  await expect(bar.locator('[data-design]')).toHaveText(['Night drive', 'Relief', 'Vice', 'Current'])
+
   // With no choice in the address, the first design.
-  await expect.poll(() => framed(page)).toBe('/designs/relief/')
-  await expect(bar.getByRole('link', { name: 'Relief' })).toHaveAttribute('aria-current', 'true')
+  await expect.poll(() => framed(page)).toBe('/designs/night-drive/')
+  await expect(bar.getByRole('link', { name: 'Night drive' })).toHaveAttribute('aria-current', 'true')
   await expect(page.frameLocator('iframe').getByRole('heading', { level: 1 })).toBeVisible()
 
-  await bar.getByRole('link', { name: 'Lines' }).click()
-  await expect(page).toHaveURL(`${SHELL}#lines`)
-  await expect.poll(() => framed(page)).toBe('/designs/lines/')
-  await expect(bar.getByRole('link', { name: 'Lines' })).toHaveAttribute('aria-current', 'true')
-  await expect(bar.getByRole('link', { name: 'Relief' })).not.toHaveAttribute('aria-current')
-  await expect(bar.getByRole('link', { name: 'Open on its own' })).toHaveAttribute('href', /\/designs\/lines\/$/)
+  await bar.getByRole('link', { name: 'Vice' }).click()
+  await expect(page).toHaveURL(`${SHELL}#vice`)
+  await expect.poll(() => framed(page)).toBe('/designs/vice/')
+  await expect(bar.getByRole('link', { name: 'Vice' })).toHaveAttribute('aria-current', 'true')
+  await expect(bar.getByRole('link', { name: 'Night drive' })).not.toHaveAttribute('aria-current')
+  await expect(bar.getByRole('link', { name: 'Open on its own' })).toHaveAttribute('href', /\/designs\/vice\/$/)
 
   await page.goBack()
-  await expect.poll(() => framed(page)).toBe('/designs/relief/')
+  await expect.poll(() => framed(page)).toBe('/designs/night-drive/')
+})
+
+test.describe('Vice', () => {
+  test.use({ javaScriptEnabled: false, reducedMotion: 'reduce' })
+
+  test('map pins reveal career stops and link to the routing case study without JavaScript', async ({ page }) => {
+    await page.goto('/designs/vice/')
+    await page.getByRole('link', { name: 'Career map' }).click()
+    await page.getByRole('link', { name: 'BlackRock' }).click()
+    await expect(page.getByText('Associate to Vice President')).toBeVisible()
+    await page.getByRole('link', { name: 'Tesco', exact: true }).click()
+    await page.getByRole('link', { name: 'Read the case study' }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("A live map of Tesco's own road rules")
+  })
 })
