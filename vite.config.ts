@@ -35,7 +35,7 @@ export default defineConfig({
     tanstackStart({
       // No route answers this address, so it comes out as the page for an unknown address,
       // and is saved as 404.html (see src/server.ts).
-      pages: [{ path: '/404' }],
+      pages: [{ path: '/404' }, { path: '/classic' }],
       prerender: {
         enabled: true,
         crawlLinks: true,

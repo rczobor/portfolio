@@ -13,12 +13,13 @@ Needs Node 26 (`.node-version`) and pnpm (`packageManager` in `package.json`).
     pnpm install
     pnpm dev
 
-The maps are Mapbox GL JS and need a public Mapbox token, in `.env.local`:
+The public pages use the Vice design with static maps and need no token. The previous
+design stays available under Classic in `/designs/`. Its live maps use Mapbox GL JS
+and need a public Mapbox token in `.env.local`:
 
     VITE_MAPBOX_TOKEN=pk.…
 
-Without one the home page has no map, the routing demo stays a drawing, and everything else
-works.
+Without one, Classic omits the live career map and keeps its routing demo as a drawing.
 
 The routes on the maps are OpenStreetMap data (© OpenStreetMap contributors), fetched once
 and saved in the repository, so the site never calls a routing service:
@@ -28,7 +29,7 @@ and saved in the repository, so the site never calls a routing service:
   vehicle, in `src/content/demo-routes.json`.
 
 The picture shown where a link to the site is shared, `public/social.png`, is a photograph
-of the built home page with a card in place of its content. After a change to the headline
+of the built home page with its controls hidden. After a change to the headline
 or the look of the site, draw it again:
 
     pnpm build && node scripts/draw-social-image.ts

@@ -14,7 +14,7 @@ test('the bar switches the design in the frame, and back returns to the one befo
   await expect(page).toHaveTitle('Designs')
   const bar = page.getByRole('navigation', { name: 'Designs' })
 
-  await expect(bar.locator('[data-design]')).toHaveText(['Vice', 'Night drive', 'Relief', 'Current'])
+  await expect(bar.locator('[data-design]')).toHaveText(['Vice', 'Night drive', 'Relief', 'Classic'])
 
   // With no choice in the address, the first design.
   await expect.poll(() => framed(page)).toBe('/designs/vice/')
