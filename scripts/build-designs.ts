@@ -11,7 +11,6 @@
 
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { site } from '../src/content/site.ts'
 
 /** In the order the bar shows them. `address` is the folder under /designs/. */
 const DESIGNS = [
@@ -19,11 +18,8 @@ const DESIGNS = [
   { folder: '01-night-drive', name: 'Night drive', address: 'night-drive' },
   { folder: '02-relief', name: 'Relief', address: 'relief' },
 ]
-/**
- * The site as it is today, at its own address and not the copy built beside the designs:
- * a preview address is built without a map token, so that copy would show no map.
- */
-const CURRENT = { name: 'Current', address: 'current', href: `${site.url}/` }
+// Keep existing #current bookmarks pointing to the former homepage.
+const CLASSIC = { name: 'Classic', address: 'current', href: '/classic' }
 
 const ALTERNATIVES = join(import.meta.dirname, '../alternatives')
 const BUILT = join(import.meta.dirname, '../dist/client')
@@ -51,7 +47,7 @@ for (const { folder, address } of DESIGNS) {
   }
 }
 
-const choices = [...DESIGNS.map(({ name, address }) => ({ name, address, href: `${address}/` })), CURRENT]
+const choices = [...DESIGNS.map(({ name, address }) => ({ name, address, href: `${address}/` })), CLASSIC]
 const first = choices[0]
 
 // Without scripts the frame is hidden and the bar is a row of plain links to each design.

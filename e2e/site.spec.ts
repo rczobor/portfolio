@@ -4,8 +4,10 @@ import { home, stops } from '../src/content/home.ts'
 import { site } from '../src/content/site.ts'
 
 const CASE_STUDY = '/work/tesco-routing-platform'
+const CLASSIC = '/classic'
+const CLASSIC_STUDY = '/work/classic'
 const PAGES = [
-  { path: '/', title: home.title, description: home.description, headline: home.hero.headline },
+  { path: '/', title: home.title, description: home.description, headline: site.name },
   { path: CASE_STUDY, title: caseStudy.title, description: caseStudy.description, headline: caseStudy.headline },
 ]
 // The ground colour of each theme, as the browser reports it.
@@ -54,7 +56,7 @@ for (const { path, title, description, headline } of PAGES) {
       const expectNoErrors = await openWithoutErrors(page, path)
       await expect(page).toHaveTitle(title)
       await expect(page.getByRole('heading', { level: 1, name: headline })).toBeVisible()
-      expect(await ground(page)).toBe(GROUND[scheme])
+      await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(17, 13, 35)')
       // Nothing may be wider than the screen.
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
       expectNoErrors()
@@ -102,11 +104,37 @@ for (const { path, title, description, headline } of PAGES) {
   })
 }
 
+test('the public homepage opens directly on Vice and links to the public case study', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('iframe')).toHaveCount(0)
+  await expect(page.locator('.hero')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'View work' })).toBeInViewport()
+  await page.getByRole('link', { name: 'View work' }).click()
+  await page.getByRole('link', { name: 'Case study →', exact: true }).click()
+  await expect(page).toHaveURL(CASE_STUDY)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(caseStudy.headline)
+})
+
 test.describe('with JavaScript off', () => {
   test.use({ javaScriptEnabled: false })
 
-  test('the home page lists every stop in full', async ({ page }) => {
+  test('Vice shows each job and switches routes at the public URLs', async ({ page }) => {
     await page.goto('/')
+    for (const stop of stops) {
+      await page.getByRole('link', { name: stop.marker[0], exact: true }).click()
+      await expect(page.getByText(stop.text)).toBeVisible()
+    }
+    await page.getByRole('link', { name: 'Read the case study' }).click()
+    await expect(page).toHaveURL(CASE_STUDY)
+    await expect(page.getByText(caseStudy.demo.readouts.allowed)).toBeVisible()
+    const truck = caseStudy.demo.vehicles[1].button
+    await page.locator('label').filter({ hasText: truck }).click()
+    await expect(page.getByRole('radio', { name: truck })).toBeChecked()
+    await expect(page.getByText(caseStudy.demo.readouts.avoided)).toBeVisible()
+  })
+
+  test('Classic lists every stop in full', async ({ page }) => {
+    await page.goto(CLASSIC)
     await expect(page.getByRole('heading', { level: 1, name: home.hero.headline })).toBeVisible()
     // The picture of the map needs no script.
     await expect(page.getByRole('img', { name: home.map.description })).toBeVisible()
@@ -118,8 +146,8 @@ test.describe('with JavaScript off', () => {
     await expect(page.getByRole('button')).toHaveCount(0)
   })
 
-  test('the case study reads in full', async ({ page }) => {
-    await page.goto(CASE_STUDY)
+  test('the Classic case study reads in full', async ({ page }) => {
+    await page.goto(CLASSIC_STUDY)
     await expect(page.getByRole('heading', { level: 1, name: caseStudy.headline })).toBeVisible()
     await expect(page.getByText(caseStudy.problem.text)).toBeVisible()
     await expect(page.getByRole('img', { name: /map editor/ })).toBeVisible()
@@ -154,7 +182,7 @@ async function headlineLines(page: Page) {
 }
 
 test('the home headline never leaves one word alone on its last line', async ({ page }) => {
-  await page.goto('/')
+  await page.goto(CLASSIC)
   expect((await headlineLines(page)).at(-1)?.length).toBeGreaterThan(1)
 })
 
@@ -163,7 +191,7 @@ test('the home headline breaks the same way on a phone as beside the map', async
   // pixels in software WebGL on every frame at these widths, and each step here waits its
   // turn behind those frames: 8 s on two cores against 1 s still.
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/')
+  await page.goto(CLASSIC)
   await page.setViewportSize({ width: 390, height: 844 })
   const phone = await headlineLines(page)
   expect(phone).toHaveLength(4)
@@ -175,7 +203,7 @@ test('the home headline breaks the same way on a phone as beside the map', async
 
 test("both of the hero's buttons are on a phone's first screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
+  await page.goto(CLASSIC)
   await page.evaluate(() => document.fonts.ready)
   for (const { label } of [home.hero.primary, home.hero.secondary]) {
     await expect(page.getByRole('link', { name: label, exact: true })).toBeInViewport({ ratio: 1 })
@@ -183,7 +211,7 @@ test("both of the hero's buttons are on a phone's first screen", async ({ page }
 })
 
 test('choosing a stop shows that stop and only that stop', async ({ page }) => {
-  await openWithoutErrors(page, '/')
+  await openWithoutErrors(page, CLASSIC)
   const [first, , last] = stops
   await expect(page.getByText(last.title)).toBeVisible()
   await expect(page.getByText(first.title)).toBeHidden()
@@ -205,7 +233,7 @@ test.describe('the live map', () => {
 
   /** The map waits for the visitor to do something, and moving the mouse will do. */
   async function openMap(page: Page) {
-    const expectNoErrors = await openWithoutErrors(page, '/')
+    const expectNoErrors = await openWithoutErrors(page, CLASSIC)
     await page.mouse.move(8, 8)
     return expectNoErrors
   }
@@ -219,7 +247,7 @@ test.describe('the live map', () => {
   test('waits for the visitor before it downloads anything', async ({ page }) => {
     const requested: string[] = []
     page.on('request', (request) => requested.push(request.url()))
-    await openWithoutErrors(page, '/')
+    await openWithoutErrors(page, CLASSIC)
     // Long enough for the map to have loaded, had it been going to.
     await page.waitForTimeout(1000)
     expect(requested.filter((url) => /career-map|mapbox/.test(url))).toEqual([])
@@ -232,7 +260,7 @@ test.describe('the live map', () => {
     const pictures: Response[] = []
     page.on('response', (response) => response.url().includes('career-poster') && pictures.push(response))
     await page.emulateMedia({ colorScheme: 'dark' })
-    await page.goto('/', { waitUntil: 'networkidle' })
+    await page.goto(CLASSIC, { waitUntil: 'networkidle' })
     // A phone's card is too narrow for every label, so its picture has only the selected one.
     const dark = isMobile ? /career-poster-dark-(?!wide-)/ : /career-poster-dark-wide-/
     expect(await shown()).toMatch(dark)
@@ -288,7 +316,7 @@ test.describe('the live map', () => {
       await route.continue()
     })
     const loader = page.locator('.animate-stop-pulse')
-    await openWithoutErrors(page, '/')
+    await openWithoutErrors(page, CLASSIC)
     await expect(loader).toHaveCount(0)
     await page.mouse.move(8, 8)
     await expect(loader).toHaveCount(stops.length)
@@ -337,7 +365,7 @@ test.describe('the live map', () => {
       await held
       await route.continue()
     })
-    const expectNoErrors = await openWithoutErrors(page, '/')
+    const expectNoErrors = await openWithoutErrors(page, CLASSIC)
     // The visitor's first input.
     await button(page, second).click()
     release()
@@ -381,7 +409,7 @@ test.describe('the live map', () => {
     })
     const requested: string[] = []
     page.on('request', (request) => requested.push(request.url()))
-    const expectNoErrors = await openWithoutErrors(page, '/')
+    const expectNoErrors = await openWithoutErrors(page, CLASSIC)
     // Long enough for the map to have loaded, had it been going to.
     await page.waitForTimeout(500)
     await expect(picture(page)).toBeVisible()
@@ -393,7 +421,7 @@ test.describe('the live map', () => {
   test('keeps its picture when Mapbox refuses the map', async ({ page }) => {
     await page.route(/\/styles\/v1\//, (route) => route.fulfill({ status: 401, json: { message: 'Not Authorized' } }))
     const refused = page.waitForResponse(/\/styles\/v1\//)
-    await page.goto('/')
+    await page.goto(CLASSIC)
     await page.mouse.move(8, 8)
     await refused
     // The map removes itself.
@@ -423,7 +451,7 @@ test.describe('the routing demo', () => {
   }
 
   test('loads its map only when it comes near, and follows the selector', async ({ page }) => {
-    const expectNoErrors = await openWithoutErrors(page, CASE_STUDY)
+    const expectNoErrors = await openWithoutErrors(page, CLASSIC_STUDY)
     // It starts further down than a screen and a bit, so nothing has loaded yet.
     await expect(page.locator('.mapboxgl-canvas')).toHaveCount(0)
     await button(page, van).scrollIntoViewIfNeeded()
@@ -438,7 +466,7 @@ test.describe('the routing demo', () => {
     await page.addInitScript(() => {
       HTMLCanvasElement.prototype.getContext = () => null
     })
-    const expectNoErrors = await openWithoutErrors(page, CASE_STUDY)
+    const expectNoErrors = await openWithoutErrors(page, CLASSIC_STUDY)
     await button(page, van).scrollIntoViewIfNeeded()
     // Long enough for the map to have loaded, had it been going to.
     await page.waitForTimeout(500)
@@ -452,7 +480,7 @@ test.describe('the routing demo', () => {
 
 test('the theme control steps through the themes and the choice survives a reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
-  await openWithoutErrors(page, '/')
+  await openWithoutErrors(page, CLASSIC)
   const toggle = page.getByRole('button', { name: /^Theme/ })
   await expect(toggle).toHaveAccessibleName('Theme: system')
   expect(await ground(page)).toBe(GROUND.light)
@@ -486,7 +514,8 @@ for (const path of ['/no/such/road', '/work/Tesco-routing-platform']) {
     expect(response?.status()).toBe(404)
     await expect(page.getByRole('heading', { level: 1, name: site.notFound.headline })).toBeVisible()
     await page.getByRole('link', { name: site.notFound.link.label }).click()
-    await expect(page.getByRole('heading', { level: 1, name: home.hero.headline })).toBeVisible()
+    await expect(page).toHaveURL('/')
+    await expect(page.getByRole('heading', { level: 1, name: site.name })).toBeVisible()
     expect(errors).toEqual([])
   })
 }
@@ -546,7 +575,7 @@ test.describe('a change of page', () => {
 
   test("carries the Tesco row into the case study's header, and back", async ({ page }) => {
     const seen = await watchTransitions(page)
-    const check = await openWithoutErrors(page, '/')
+    const check = await openWithoutErrors(page, CLASSIC)
     expect(await seen()).toBeUndefined()
 
     await rowLink(page).click()
@@ -558,7 +587,7 @@ test.describe('a change of page', () => {
     expect(name).toBe('none')
 
     await backLink(page).click()
-    await expect(page).toHaveURL(/\/#work$/)
+    await expect(page).toHaveURL(/\/classic#work$/)
     await expect(rowLink(page)).toBeInViewport()
     expect((await seen())?.moved).toEqual(['case-study'])
     await check()
@@ -566,7 +595,7 @@ test.describe('a change of page', () => {
 
   test("carries nothing in from off screen, and holds the site's header still", async ({ page }) => {
     const seen = await watchTransitions(page)
-    await openWithoutErrors(page, '/')
+    await openWithoutErrors(page, CLASSIC)
     await expect(rowLink(page)).not.toBeInViewport()
     await page.getByRole('link', { name: home.hero.primary.label }).click()
     await expect(page.getByRole('heading', { level: 1, name: caseStudy.headline })).toBeVisible()
@@ -575,16 +604,16 @@ test.describe('a change of page', () => {
 
   test('is not one for a move within the page', async ({ page }) => {
     const seen = await watchTransitions(page)
-    await openWithoutErrors(page, '/')
+    await openWithoutErrors(page, CLASSIC)
     await page.getByRole('link', { name: 'Work', exact: true }).click()
-    await expect(page).toHaveURL(/\/#work$/)
+    await expect(page).toHaveURL(/\/classic#work$/)
     expect(await seen()).toBeUndefined()
   })
 
   test('has no animation for a visitor who prefers reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const seen = await watchTransitions(page)
-    await openWithoutErrors(page, '/')
+    await openWithoutErrors(page, CLASSIC)
     await rowLink(page).click()
     await expect(page.getByRole('heading', { level: 1, name: caseStudy.headline })).toBeVisible()
     expect(await seen()).toEqual({ moved: [], animations: 0 })
@@ -598,7 +627,7 @@ test.describe('a change of page', () => {
       CSS.supports = (...query: [string, string?]) =>
         !query[0].includes('view-transition') && Reflect.apply(supports, CSS, query)
     })
-    const check = await openWithoutErrors(page, '/')
+    const check = await openWithoutErrors(page, CLASSIC)
     await rowLink(page).click()
     await expect(page.getByRole('heading', { level: 1, name: caseStudy.headline })).toBeVisible()
     await backLink(page).click()
@@ -608,7 +637,7 @@ test.describe('a change of page', () => {
 })
 
 test("the case study's facts come before the story on a phone and beside it on a desktop", async ({ page, isMobile }) => {
-  await page.goto(CASE_STUDY)
+  await page.goto(CLASSIC_STUDY)
   // A screen reader reads them where a phone shows them, before the first section.
   expect(await page.locator('main').locator('aside, h2').first().evaluate((element) => element.tagName)).toBe('ASIDE')
   const facts = await page.getByRole('complementary').boundingBox()
@@ -647,7 +676,7 @@ test.describe('the background', () => {
 
   test('animates only while it is on screen and the tab is showing', async ({ page }) => {
     const draws = await countDraws(page)
-    const expectNoErrors = await openWithoutErrors(page, '/')
+    const expectNoErrors = await openWithoutErrors(page, CLASSIC)
     await expect(background(page)).toBeVisible()
     expect(await drawnMeanwhile(page, draws)).toBeGreaterThan(0)
 
@@ -669,7 +698,7 @@ test.describe('the background', () => {
   test('is one still frame for a visitor who prefers reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const draws = await countDraws(page)
-    const expectNoErrors = await openWithoutErrors(page, '/')
+    const expectNoErrors = await openWithoutErrors(page, CLASSIC)
     await expect(background(page)).toBeVisible()
     expect(await draws()).toBeGreaterThan(0)
 
@@ -683,7 +712,7 @@ test.describe('the background', () => {
     await page.addInitScript(() => {
       HTMLCanvasElement.prototype.getContext = () => null
     })
-    const expectNoErrors = await openWithoutErrors(page, '/')
+    const expectNoErrors = await openWithoutErrors(page, CLASSIC)
     await expect(page.getByRole('heading', { level: 1, name: home.hero.headline })).toBeVisible()
     // Long enough for the shader to have loaded and found nothing to draw on.
     await page.waitForTimeout(500)

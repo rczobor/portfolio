@@ -10,11 +10,23 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ClassicRouteImport } from './routes/classic'
+import { Route as WorkClassicRouteImport } from './routes/work/classic'
 import { Route as WorkTescoRoutingPlatformRouteImport } from './routes/work/tesco-routing-platform'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClassicRoute = ClassicRouteImport.update({
+  id: '/classic',
+  path: '/classic',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkClassicRoute = WorkClassicRouteImport.update({
+  id: '/work/classic',
+  path: '/work/classic',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WorkTescoRoutingPlatformRoute =
@@ -26,27 +38,40 @@ const WorkTescoRoutingPlatformRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/classic': typeof ClassicRoute
+  '/work/classic': typeof WorkClassicRoute
   '/work/tesco-routing-platform': typeof WorkTescoRoutingPlatformRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/classic': typeof ClassicRoute
+  '/work/classic': typeof WorkClassicRoute
   '/work/tesco-routing-platform': typeof WorkTescoRoutingPlatformRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/classic': typeof ClassicRoute
+  '/work/classic': typeof WorkClassicRoute
   '/work/tesco-routing-platform': typeof WorkTescoRoutingPlatformRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/work/tesco-routing-platform'
+  fullPaths: '/' | '/classic' | '/work/classic' | '/work/tesco-routing-platform'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/work/tesco-routing-platform'
-  id: '__root__' | '/' | '/work/tesco-routing-platform'
+  to: '/' | '/classic' | '/work/classic' | '/work/tesco-routing-platform'
+  id:
+    | '__root__'
+    | '/'
+    | '/classic'
+    | '/work/classic'
+    | '/work/tesco-routing-platform'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ClassicRoute: typeof ClassicRoute
+  WorkClassicRoute: typeof WorkClassicRoute
   WorkTescoRoutingPlatformRoute: typeof WorkTescoRoutingPlatformRoute
 }
 
@@ -57,6 +82,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/classic': {
+      id: '/classic'
+      path: '/classic'
+      fullPath: '/classic'
+      preLoaderRoute: typeof ClassicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/work/classic': {
+      id: '/work/classic'
+      path: '/work/classic'
+      fullPath: '/work/classic'
+      preLoaderRoute: typeof WorkClassicRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/work/tesco-routing-platform': {
@@ -71,6 +110,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ClassicRoute: ClassicRoute,
+  WorkClassicRoute: WorkClassicRoute,
   WorkTescoRoutingPlatformRoute: WorkTescoRoutingPlatformRoute,
 }
 export const routeTree = rootRouteImport
